@@ -12,7 +12,7 @@ workspace:
   - dart_faltool
 
 dev_dependencies:
-  melos: ^8.10.0
+  melos: ^8.10.1
 
 melos:
   scripts:
