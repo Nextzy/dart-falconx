@@ -5,6 +5,8 @@
 ## `SocketClient` lifecycle
 
 ```dart
+// SocketOptions and SocketResponse are from dart_falmodel; jsonEncode and jsonDecode
+// are from dart:convert; Price is your own.
 class PriceSocket extends SocketClient {
   PriceSocket() : super('wss://example.com/ws');
 
@@ -60,6 +62,7 @@ On a stream error with retries left, interceptors receive `SocketRetryException(
 Turns a socket stream into `Stream<Result<Entity>>` with optional persistence.
 
 ```dart
+// SocketResponse and the Result events are from dart_falmodel.
 final results = SocketBoundResource.asStream<Price, SocketResponse>(
   createCallStream: () => socket.getRawStream(),
   processResponse: (r) => Price.fromJson(jsonDecode(r.data) as Map<String, dynamic>),

@@ -24,6 +24,7 @@ Subclass `JsonRpcService` for custom behaviour; both constructors are `const`. `
 - `JsonRpcStringResult`, `JsonRpcBoolResult`: abstract, subclass them.
 
 ```dart
+// JsonRpcModelResult is from dart_falmodel; @freezed is from freezed_annotation.
 @freezed
 abstract class BalanceResult with _$BalanceResult implements JsonRpcModelResult {
   const factory BalanceResult({required String amount}) = _BalanceResult;
@@ -34,6 +35,7 @@ abstract class BalanceResult with _$BalanceResult implements JsonRpcModelResult 
 ## Single call
 
 ```dart
+// JsonRpcResponse is from dart_falmodel.
 final response = await rpc.request<BalanceResult>(
   method: 'wallet.balance',
   params: {'address': address},
@@ -62,6 +64,7 @@ rpc.notifySync(method: 'session.ping');                       // FutureOr<void>
 ## Batch
 
 ```dart
+// BatchJsonRpcBody and BatchJsonRpcItem are from dart_falmodel.
 final items = await rpc.batch('/rpc', bodyList: [
   BatchJsonRpcBody<BalanceResult>(
     id: 1, method: 'wallet.balance', params: {'address': a},
@@ -89,6 +92,7 @@ Rules:
 ## Error handling
 
 ```dart
+// JsonRpcErrorResponse, JsonRpcError, and JsonRpcErrorCategory are from dart_falmodel.
 try {
   await rpc.request<BalanceResult>(method: 'wallet.balance', fromResultJson: BalanceResult.fromJson);
 } on JsonRpcErrorResponse catch (e) {
@@ -99,4 +103,4 @@ try {
 }
 ```
 
-Server side: throw a `CommonException` subclass and convert with `toJsonRpcError()` (see `errors.md`). `JsonRpcError` factories: `.invalidRequest`, `.invalidParams`, `.internal`, `.external`, `.methodNotImplement`. `JsonRpcErrorResponse.single(jsonrpc:, id:, error:)` wraps one error. `JsonRpcRequest` (Freezed: `jsonrpc`, `method`, `params`, `id`) models an inbound request.
+Server side: throw a `CommonException` subclass and convert with `toJsonRpcError()` (the skill shipped for `dart_falmodel` documents both). `JsonRpcError` factories: `.invalidRequest`, `.invalidParams`, `.internal`, `.external`, `.methodNotImplement`. `JsonRpcErrorResponse.single(jsonrpc:, id:, error:)` wraps one error. `JsonRpcRequest` (Freezed: `jsonrpc`, `method`, `params`, `id`) models an inbound request.
