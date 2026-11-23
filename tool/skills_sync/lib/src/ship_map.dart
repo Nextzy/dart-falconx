@@ -13,8 +13,11 @@ final _packageExport = RegExp(
   multiLine: true,
 );
 
-/// Returns the [known] packages that [barrelSource] re-exports.
-Set<String> barrelReexports(String barrelSource, Set<String> known) => {
+/// Returns the packages [barrelSource] re-exports that satisfy [isIncluded].
+Set<String> barrelReexports(
+  String barrelSource,
+  bool Function(String package) isIncluded,
+) => {
   for (final match in _packageExport.allMatches(barrelSource))
-    if (known.contains(match.group(1))) match.group(1)!,
+    if (isIncluded(match.group(1)!)) match.group(1)!,
 };
