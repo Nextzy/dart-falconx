@@ -13,8 +13,9 @@ Transform: `map`, `flatMap`, `mapException`, `resolve(onSuccess, onError)`, `whe
 Async: `runCatching(() async => Result.success(await x))` turns any throw into `Result.failure`. `Future<T>.toResult([mapException])` and `Stream<T>.toResult([mapException])` wrap plain values. `Future<Result<T>>` adds `mapResult`, `flatMapResult`, `mapResultException`, `onSuccess`, `onFailure`, `getOrElse`, `getOrElseAsync`, `recover`, `recoverWith`, `whenAsync`, `unwrap()`. `Stream<Result<T>>` adds the same plus `whereSuccess`, `whereFailure`, `successOnly`, `failureOnly`, `doOnSuccess`, `doOnFailure`, `getOrElseCompute`, `partition()`, `collect()`, `collectSuccesses()`, `collectFailures()`.
 
 ```dart
+// repo and its user type are your own.
 final result = await runCatching(() async => Result.success(await repo.load(id)));
-return result.resolve((user) => Ok(user), (e, st) => Err(e.message));
+return result.resolve((user) => user.name, (e, st) => e.message);
 ```
 
 ## `CommonException` and `DefaultErrorType`
@@ -45,6 +46,7 @@ Convert anything with `Object?.toException({type, userMessage, developerMessage,
 ## `NetworkException` and `NetworkErrorType`
 
 ```dart
+// Response and RequestOptions are from dio.
 const NetworkException({required Object type, required int statusCode, String? userMessage,
     String? developerMessage, Response<dynamic>? response, RequestOptions? requestOptions,
     StackTrace? stackTrace, List<NetworkException>? errors});
@@ -113,3 +115,7 @@ throw JsonRpcInvalidRequestDomainLayerException(
 // at the API boundary:
 JsonRpcErrorResponse.single(jsonrpc: '2.0', id: request.id!, error: e.toJsonRpcError());
 ```
+
+## `Either` and `Pair` extras
+
+`Either<F, DATA>` (fpdart): `resolve(data, fail)`, `isFailure` or `isException`, `hasData`, `data`, `dataOrNull`, `failure` or `exception`, and their `OrNull` forms; `Future<Either>.resolve(...)`. `Pair<F?, DATA>` (dartx): `isEmpty`, `isNotEmpty`, `hasFailure` or `hasException`, `hasData`, `data`, `failure` or `exception`.

@@ -1,21 +1,13 @@
 # Third-party re-exports
 
-The umbrella import `package:dart_falconx/dart_falconx.dart` brings every row below into scope. Do not import them separately while the umbrella import is present.
-
-## Via `dart_falconnect`
-
-| Package                 | Purpose                                                                 | Hidden                                                                                       |
-|-------------------------|-------------------------------------------------------------------------|----------------------------------------------------------------------------------------------|
-| `dio`                   | `Dio`, `Response`, `Options`, `Interceptor`, `FormData`, `DioException` | none                                                                                         |
-| `dio_cache_interceptor` | HTTP cache store and policy for Dio                                     | `BaseRequest`, `BaseResponse`, `HttpDate`                                                    |
-| `retrofit`              | `@RestApi`, `@GET`, `@Body`, `HttpResponse`, `ParseErrorLogger`         | `CacheControl`, `Headers`, `Parser` (import `package:retrofit/retrofit.dart` for `@Headers`) |
-| `web_socket_channel`    | `WebSocketChannel`                                                      | none                                                                                         |
+This package's barrel brings every row below into scope. Do not import them separately while that barrel is imported.
 
 ## Via `dart_faltool`
 
 | Package                        | Purpose                                                                                                                                                                      | Hidden                                                                                                                                                                                                                           |
 |--------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `big_decimal`                  | arbitrary-precision `BigDecimal`                                                                                                                                             | none                                                                                                                                                                                                                             |
+| `clock`                        | `Clock`, `clock`, `withClock` (only these three names are exported)                                                                                                          | everything else                                                                                                                                                                                                                  |
 | `dartx`                        | Kotlin-style extensions (`firstOrNullWhere`, `sortedBy`, `Pair`)                                                                                                             | `IterableAll`, `IterableAppend`, `IterableNumAverageExtension`, `IterableNumSumExtension`, `IterablePartition`, `IterableZip`, `MapOrEmpty`, `NumCoerceInRangeExtension`, `StringCapitalizeExtension` (falcon equivalents exist) |
 | `data`                         | data-structure helpers                                                                                                                                                       | `Field`                                                                                                                                                                                                                          |
 | `enum_to_string`               | `EnumToString.convertToString` / `fromString`                                                                                                                                | none                                                                                                                                                                                                                             |
@@ -37,10 +29,10 @@ The umbrella import `package:dart_falconx/dart_falconx.dart` brings every row be
 | `timeago`                      | relative time strings                                                                                                                                                        | none                                                                                                                                                                                                                             |
 | `version`                      | SemVer `Version`                                                                                                                                                             | none                                                                                                                                                                                                                             |
 
-Retry choices: `RetryInterceptor` for Dio requests, `retryWithBackoff` for a single `Future`, `retry()` / `RetryOptions` for a generic operation. In `fakeAsync` tests, build `CircuitBreaker` with `now: clock.now`; its default `Stopwatch` is not faked.
+Retry choices: `RetryInterceptor` (from `dart_falconnect`) for Dio requests, `retryWithBackoff` for a single `Future`, `retry()` / `RetryOptions` for a generic operation. In `fakeAsync` tests, build `CircuitBreaker` with `now: clock.now`; its default `Stopwatch` is not faked.
 
 `dart:` libraries re-exported by `dart_faltool`: `dart:async`, `dart:convert`, `dart:math` (without `log`), `dart:typed_data`.
 
 ## Not re-exported
 
-Add these to your own pubspec when needed: `universal_io` (use instead of `dart:io`), `web`, `yaml`, `ansicolor`, and the dev tools `build_runner`, `freezed`, `json_serializable`, `retrofit_generator`. `dart_falmodel` alone does not re-export `dio` or `dart_faltool`; depend on those directly when you skip the umbrella package.
+Add these to your own pubspec when needed: `universal_io` (use instead of `dart:io`), `web`, `yaml`, `ansicolor`, and the dev tools `build_runner`, `freezed`, `json_serializable`.

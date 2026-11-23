@@ -46,12 +46,10 @@
 
 ## Future
 
-`Future<T>`: `timeoutWithDefault`, `timeoutWithCallback`, `retryWithBackoff`, `ignoreError`, `onErrorDo`, `mapSuccess`, `mapError`, `whenCompleteDo`, `guard`, `delayed`, `cancelAfter`, `timed`, `toStream`, `toEither`. `Future<T>?`: `orDefault`, `orNull`, `whenNotNull`. `Future<T?>`: `mapIfNotNull`, `defaultIfNull`, `where`. `Result` wrappers (`toResult`, `mapResult`, ...) are in `errors.md`.
+`Future<T>`: `timeoutWithDefault`, `timeoutWithCallback`, `retryWithBackoff`, `ignoreError`, `onErrorDo`, `mapSuccess`, `mapError`, `whenCompleteDo`, `guard`, `delayed`, `cancelAfter`, `timed`, `toStream`, `toEither`. `Future<T>?`: `orDefault`, `orNull`, `whenNotNull`. `Future<T?>`: `mapIfNotNull`, `defaultIfNull`, `where`. `Result` wrappers (`toResult`, `mapResult`, ...) are in `dart_falmodel`; the skill shipped for that package documents them.
 
 ## Stream
 
 `Stream<T>`: `mapTransform`, `whereStream`, `asyncMapStream`, `combineLatest`, `takeWhileStream`, `skipWhileStream`, `ignoreError`, `count`. `Stream<T>?`: `isNull`, `isNotNull`, `orEmpty`, `ifNotNull`, `listenSafely`. `rxdart` operators are also in scope.
 
-## `dart_falmodel` extras
-
-`Either<F, DATA>` (fpdart): `resolve(data, fail)`, `isFailure` or `isException`, `hasData`, `data`, `dataOrNull`, `failure` or `exception`, and their `OrNull` forms; `Future<Either>.resolve(...)`. `Pair<F?, DATA>` (dartx): `isEmpty`, `isNotEmpty`, `hasFailure` or `hasException`, `hasData`, `data`, `failure` or `exception`.
+`Either` and `Pair` failure-or-data extensions are in `dart_falmodel`; the skill shipped for that package documents them.

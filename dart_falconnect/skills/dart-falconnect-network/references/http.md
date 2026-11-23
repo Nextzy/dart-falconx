@@ -5,10 +5,12 @@
 ## Recommended: Retrofit + Dio
 
 ```dart
-import 'package:dart_falconx/dart_falconx.dart';
-import 'package:retrofit/retrofit.dart' show Headers; // only when @Headers is needed
+// Import the barrel of the falconx package your app lists.
+// Only when @Headers is needed: import 'package:retrofit/retrofit.dart' as retrofit;
+// and write @retrofit.Headers(...), because dio's own Headers class is in scope.
 part 'user_api.g.dart';
 
+// CreateUserBody extends BaseRequestBody (from dart_falmodel); UserDto is your own.
 @RestApi()
 abstract class UserApi {
   factory UserApi(Dio dio, {String? baseUrl}) = _UserApi;
@@ -38,6 +40,7 @@ final dev = HttpClientConfig(
   rateLimit: const RateLimitConfig.pauseOnly(),
 );
 
+// TokenBucketPolicy is from dart_faltool.
 final prod = HttpClientConfig(
   baseUrl: 'https://api.example.com',
   cache: const CacheConfig(),
@@ -54,8 +57,8 @@ final prod = HttpClientConfig(
 );
 
 void main() {
-  DefaultHttpClient.instance.configure(kReleaseMode ? prod : dev);
-  runApp(const App());
+  // isRelease is your own build flag.
+  DefaultHttpClient.instance.configure(isRelease ? prod : dev);
 }
 ```
 
@@ -140,8 +143,8 @@ DefaultHttpClient.instance.configure(
     baseUrl: 'https://api.example.com',
     ioAdapter: IoAdapterConfig(
       maxConnectionsPerHost: 6,
-      proxy: kDebugMode ? '192.168.1.10:9090' : null,
-      pins: kDebugMode
+      proxy: isDebug ? '192.168.1.10:9090' : null, // isDebug is your own build flag
+      pins: isDebug
           ? const {}
           : const {
               'api.example.com': {
@@ -209,14 +212,14 @@ class PaymentHttpClient extends BaseHttpClient {
 }
 ```
 
-An interceptor that needs the client's `dio`, such as a token refresh that re-sends, is built in the constructor body, where `dio` is ready:
+An interceptor that needs the client's `dio`, such as one that re-sends a request, is built in the constructor body, where `dio` is ready. `PaymentReplayInterceptor` stands for your own `Interceptor` subclass that takes a `Dio`; for token refresh, set `auth` instead:
 
 ```dart
 class PaymentHttpClient extends BaseHttpClient {
-  PaymentHttpClient(TokenStore store) : super(dio: Dio()) {
+  PaymentHttpClient() : super(dio: Dio()) {
     configure(HttpClientConfig(
       baseUrl: 'https://pay.example.com',
-      interceptors: [TokenRefreshInterceptor(dio, store)],
+      interceptors: [PaymentReplayInterceptor(dio)],
     ));
   }
 }
@@ -230,7 +233,7 @@ Members: `dio`, `baseUrl`, `options` (the dio `BaseOptions`), `interceptors`, `c
 
 ## Converter-based calls
 
-Every method takes `converter: (Map<String, dynamic> json) => T` and returns `Future<Response<T>>`. A plain `String` body arrives as `{'result': body}`.
+Every method takes `converter: (Map<String, dynamic> json) => T` and returns `Future<Response<T>>`; `BaseRequestBody` is from `dart_falmodel`. A plain `String` body arrives as `{'result': body}`.
 
 | Method                                | Body                                                    | Extras                                                                                       |
 |---------------------------------------|---------------------------------------------------------|----------------------------------------------------------------------------------------------|
@@ -339,6 +342,7 @@ The client never closes a store passed in. A store that throws never fails a req
 Every scope is unlimited until you give it a policy. A `TokenBucketPolicy` means "at most `permits` requests in any window of `per`"; `burst` (null means 10% of `permits`, at least 1; `effectiveBurst` returns the computed value) is how many may leave back to back after idle time, and the steady rate is `permits - effectiveBurst + 1` per `per`.
 
 ```dart
+// TokenBucketPolicy is from dart_faltool.
 const rateLimit = RateLimitConfig.tokenBucket(
   hosts: {
     'api.partner.com': [
@@ -485,6 +489,6 @@ await dio.get<dynamic>('/live', options: Options()..disableRetry = true);
 - `HttpHeader.AUTHORIZE`, `ACCEPT_LANGUAGE`, `CACHE_CONTROL`, `CONTENT_TYPE`, `CONTENT_LENGTH`, `COOKIE`, `KEEP_ALIVE`, `ORIGIN`, `USER_AGENT`, `X_API_KEY`; `HttpCode.SUCCESS`, `ERROR_UNAUTHORIZED`, `ERROR_NOT_FOUND`, `ERROR_INTERNAL`.
 - `Response<dynamic>?.copyWith<T>(...)`, `.transformData<T>(data:)`.
 - `Future<Response<T>>.unwrapResponse()`, `.catchWhenError(f)`; `Future<Response<dynamic>>.mapJson(f)`.
-- `DioException.toException()` maps to the `NetworkException` subtype for its status code; see `errors.md`.
+- `DioException.toException()` maps to the `NetworkException` subtype for its status code; the skill shipped for `dart_falmodel` documents it.
 - `headers.retryAfter` and `parseRetryAfter(value, serverDate:)` (from `dart_falmodel`) read `Retry-After` as seconds or HTTP-date; `response.isLocalRateLimit` marks a client-side 429.
 - `response.isCacheHit` marks a response answered from the cache without a network round trip, and `response.isCacheFallback` one answered by the offline fallback; a response interceptor that counts responses sees hits too, so check it there. A `304` revalidation reads `isCacheHit` false.
