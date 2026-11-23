@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.5.0
 
 ### Added
 
@@ -10,6 +10,10 @@
   - `dart_faltool`: `dart-faltool-utils`.
   - `dart_falconx`: the router `dart-falconx-package`, plus generated copies of the other three.
 - `melos run skills:sync` regenerates the copies under `dart_falconx/skills/`. `melos run check:skills` fails when a copy has drifted, and `melos run check:skills:test` tests the sync tool.
+
+### Changed
+
+- Dependencies upgraded to their latest versions: `hashlib` 2.4.4, `retrofit_generator` 10.3.3, `melos` 8.10.1. No public API changed.
 
 ### Removed
 
