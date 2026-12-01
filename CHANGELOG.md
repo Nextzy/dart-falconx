@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.5.1
+
+### Changed
+
+- `dio_cache_interceptor` upgraded to 4.1.0. `CacheInterceptor` still logs `Skipped the cache` when a store fails, and a store that supports streaming keeps streaming. No public API changed.
+
+### Fixed
+
+- The package skills no longer forbid `dart:io` everywhere. Server code and tools may import it; only code that compiles to web must use `universal_io`.
+
 ## 2.5.0
 
 ### Added
