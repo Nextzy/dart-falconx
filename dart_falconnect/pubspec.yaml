@@ -1,6 +1,6 @@
 name: dart_falconnect
 description: A new Flutter package project.
-version: 2.5.0
+version: 2.5.1
 publish_to: none
 
 environment:
@@ -13,15 +13,15 @@ dependencies:
   dart_falmodel:
     git:
       url: https://github.com/Nextzy/dart-falconx
-      ref: 2.5.0
+      ref: 2.5.1
       path: dart_falmodel
   dart_faltool:
     git:
       url: https://github.com/Nextzy/dart-falconx
-      ref: 2.5.0
+      ref: 2.5.1
       path: dart_faltool
   dio: ^5.11.1
-  dio_cache_interceptor: ^4.0.7
+  dio_cache_interceptor: ^4.1.0
   freezed_annotation: ^3.1.0
   retrofit: ^4.10.0
   web_socket_channel: ^3.0.3

@@ -34,6 +34,31 @@ class _BrokenStore extends MemCacheStore {
       failSet ? Future.error(StateError('disk full')) : super.set(response);
 }
 
+/// A streaming store whose streamed reads fail; the library reads a
+/// streaming store only through them.
+class _BrokenStreamingStore extends MemCacheStore
+    implements StreamingCacheStore {
+  final List<String> headerReads = [];
+
+  @override
+  Future<StreamingEntry?> getHeaders(String key) {
+    headerReads.add(key);
+    return Future.error(StateError('disk full'));
+  }
+
+  @override
+  Future<Stream<List<int>>?> readContent(StreamingEntry entry) =>
+      throw UnimplementedError();
+
+  @override
+  Future<bool> setHeaders(StreamingEntry entry, CacheResponse response) =>
+      throw UnimplementedError();
+
+  @override
+  Future<CacheContentSink> openWrite(CacheResponse response) =>
+      throw UnimplementedError();
+}
+
 Dio _dio(HttpClientAdapter adapter, List<Interceptor> chain) =>
     Dio(BaseOptions(baseUrl: 'https://a.test'))
       ..httpClientAdapter = adapter
@@ -423,18 +448,25 @@ void main() {
     });
 
     test('a store that fails to read lets the request reach the '
-        'network', () async {
+        'network, and says so without the query', () async {
+      final lines = <String>[];
       final adapter = ScriptedAdapter([_cacheable()]);
       final dio = _dio(adapter, [
         CacheInterceptor(
           config: CacheConfig(store: _BrokenStore(failGet: true)),
+          logPrint: lines.add,
         ),
       ]);
 
-      final response = await dio.get<dynamic>('/x');
+      final response = await dio.get<dynamic>('/x?token=secret');
 
       expect(response.data, {'status': 200});
       expect(adapter.requests, hasLength(1));
+      expect(
+        lines.single,
+        '[CacheInterceptor] Skipped the cache for GET a.test/x after '
+        'StateError',
+      );
     });
 
     test('a store that fails to write still hands over the response, and '
@@ -456,6 +488,25 @@ void main() {
         '[CacheInterceptor] Skipped the cache for GET a.test/x after '
         'StateError',
       );
+    });
+
+    test('a streaming store keeps streaming, and its failure is '
+        'reported', () async {
+      final lines = <String>[];
+      final store = _BrokenStreamingStore();
+      final adapter = ScriptedAdapter([_cacheable()]);
+      final dio = _dio(adapter, [
+        CacheInterceptor(
+          config: CacheConfig(store: store),
+          logPrint: lines.add,
+        ),
+      ]);
+
+      final response = await dio.get<dynamic>('/x');
+
+      expect(response.data, {'status': 200});
+      expect(store.headerReads, isNotEmpty);
+      expect(lines.first, startsWith('[CacheInterceptor] Skipped the cache'));
     });
 
     test('without a store it builds a memory store', () {

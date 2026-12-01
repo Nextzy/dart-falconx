@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:dart_falconnect/engine/https/config/cache_config.dart';
@@ -10,6 +11,9 @@ const String _policyKey = 'dart_falconnect.cache.policy';
 const String _forKey = 'dart_falconnect.cache.for';
 const String _fallbackKey = 'dart_falconnect.cache.fallback';
 const String _revalidatingKey = 'dart_falconnect.cache.revalidating';
+
+/// The zone key of the [_StoreFailure] one library call records into.
+final Object _failureZoneKey = Object();
 
 /// Tells a response answered by [CacheInterceptor] apart from one fetched
 /// from the network.
@@ -106,6 +110,12 @@ class CacheInterceptor extends Interceptor {
     options: _options(policy: config.policy, maxStale: null),
   );
 
+  /// [store] as the library sees it, recording each error the library
+  /// swallows.
+  late final CacheStore _reportingStore = store is StreamingCacheStore
+      ? _ReportingStreamingStore(store as StreamingCacheStore)
+      : _ReportingStore(store);
+
   @override
   Future<void> onRequest(
     RequestOptions options,
@@ -125,14 +135,18 @@ class CacheInterceptor extends Interceptor {
     }
     // A new map: the library writes into extra, which may be unmodifiable.
     options.extra = {...options.extra, extraKey: lookup};
-    _cache.onRequest(
-      options,
-      _RevalidatingHandler(
-        handler,
-        hadConditions: _hasConditions(options),
-        onHit: () => _log('Hit for ${_describe(options)}'),
-        onStoreError: _logStoreError,
+    final failure = _StoreFailure();
+    runZoned(
+      () => _cache.onRequest(
+        options,
+        _RevalidatingHandler(
+          handler,
+          hadConditions: _hasConditions(options),
+          onHit: () => _log('Hit for ${_describe(options)}'),
+          onNetwork: () => _logStoreFailure(options, failure),
+        ),
       ),
+      zoneValues: {_failureZoneKey: failure},
     );
   }
 
@@ -150,9 +164,16 @@ class CacheInterceptor extends Interceptor {
       ...options.extra,
       extraKey: _requestOptions(options, save: true),
     };
-    _cache.onResponse(
-      response,
-      _StoringHandler(handler, response, onStoreError: _logStoreError),
+    final failure = _StoreFailure();
+    runZoned(
+      () => _cache.onResponse(
+        response,
+        _StoringHandler(
+          handler,
+          onPassOn: () => _logStoreFailure(options, failure),
+        ),
+      ),
+      zoneValues: {_failureZoneKey: failure},
     );
   }
 
@@ -169,7 +190,7 @@ class CacheInterceptor extends Interceptor {
     required CachePolicy policy,
     required Duration? maxStale,
   }) => CacheOptions(
-    store: store,
+    store: _reportingStore,
     policy: policy,
     maxStale: maxStale,
     keyBuilder: _key,
@@ -291,10 +312,107 @@ class CacheInterceptor extends Interceptor {
   void _log(String message) => logPrint?.call('[CacheInterceptor] $message');
 
   // The error's text may quote the request, so only its type is printed.
-  void _logStoreError(DioException error) => _log(
-    'Skipped the cache for ${_describe(error.requestOptions)} after '
-    '${error.error.runtimeType}',
+  void _logStoreFailure(RequestOptions options, _StoreFailure failure) {
+    final error = failure.error;
+    if (error == null) return;
+    _log(
+      'Skipped the cache for ${_describe(options)} after ${error.runtimeType}',
+    );
+  }
+}
+
+/// The first store error of one library call. The library swallows store
+/// errors and carries on without the cache, so only the store sees them.
+class _StoreFailure {
+  Object? error;
+}
+
+/// Forwards to [_inner], recording each error in the [_StoreFailure] of the
+/// current zone before rethrowing it.
+class _ReportingStore implements CacheStore {
+  new(this._inner);
+
+  final CacheStore _inner;
+
+  Future<T> _watch<T>(Future<T> Function() call) async {
+    try {
+      return await call();
+    } on Object catch (error) {
+      (Zone.current[_failureZoneKey] as _StoreFailure?)?.error ??= error;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<bool> exists(String key) => _watch(() => _inner.exists(key));
+
+  @override
+  Future<CacheResponse?> get(String key) => _watch(() => _inner.get(key));
+
+  @override
+  Future<List<CacheResponse>> getFromPath(
+    RegExp pathPattern, {
+    Map<String, String?>? queryParams,
+  }) => _watch(() => _inner.getFromPath(pathPattern, queryParams: queryParams));
+
+  @override
+  Future<void> set(CacheResponse response) =>
+      _watch(() => _inner.set(response));
+
+  @override
+  Future<void> delete(String key, {bool staleOnly = false}) =>
+      _watch(() => _inner.delete(key, staleOnly: staleOnly));
+
+  @override
+  Future<void> deleteFromPath(
+    RegExp pathPattern, {
+    Map<String, String?>? queryParams,
+  }) => _watch(
+    () => _inner.deleteFromPath(pathPattern, queryParams: queryParams),
   );
+
+  @override
+  Future<void> clean({
+    CachePriority priorityOrBelow = CachePriority.high,
+    bool staleOnly = false,
+  }) => _watch(
+    () => _inner.clean(priorityOrBelow: priorityOrBelow, staleOnly: staleOnly),
+  );
+
+  @override
+  Future<void> close() => _watch(_inner.close);
+
+  @override
+  bool pathExists(
+    String url,
+    RegExp pathPattern, {
+    Map<String, String?>? queryParams,
+  }) => _inner.pathExists(url, pathPattern, queryParams: queryParams);
+}
+
+/// A [_ReportingStore] that keeps the streaming the library uses when the
+/// app's store offers it.
+class _ReportingStreamingStore extends _ReportingStore
+    implements StreamingCacheStore {
+  new(StreamingCacheStore super._inner);
+
+  StreamingCacheStore get _streaming => _inner as StreamingCacheStore;
+
+  @override
+  Future<StreamingEntry?> getHeaders(String key) =>
+      _watch(() => _streaming.getHeaders(key));
+
+  @override
+  Future<Stream<List<int>>?> readContent(StreamingEntry entry) =>
+      _watch(() => _streaming.readContent(entry));
+
+  @override
+  Future<bool> setHeaders(StreamingEntry entry, CacheResponse response) =>
+      _watch(() => _streaming.setHeaders(entry, response));
+
+  @override
+  Future<CacheContentSink> openWrite(CacheResponse response) =>
+      _watch(() => _streaming.openWrite(response));
 }
 
 /// Forwards to the real handler. A request the library made conditional
@@ -305,7 +423,7 @@ class _RevalidatingHandler extends RequestInterceptorHandler {
     this._handler, {
     required this.hadConditions,
     required this.onHit,
-    required this.onStoreError,
+    required this.onNetwork,
   });
 
   final RequestInterceptorHandler _handler;
@@ -313,10 +431,13 @@ class _RevalidatingHandler extends RequestInterceptorHandler {
   /// Whether the app itself made the request conditional.
   final bool hadConditions;
   final void Function() onHit;
-  final void Function(DioException error) onStoreError;
+
+  /// Runs when the request goes on to the network.
+  final void Function() onNetwork;
 
   @override
   void next(RequestOptions requestOptions) {
+    onNetwork();
     if (!hadConditions && CacheInterceptor._hasConditions(requestOptions)) {
       final accept = requestOptions.validateStatus;
       requestOptions.validateStatus = (status) =>
@@ -335,34 +456,28 @@ class _RevalidatingHandler extends RequestInterceptorHandler {
     _handler.resolve(response, callFollowingResponseInterceptor);
   }
 
-  // The library rejects only when its store fails; the request then goes
-  // to the network as if nothing were stored.
   @override
   void reject(
     DioException error, [
     bool callFollowingErrorInterceptor = false,
-  ]) {
-    onStoreError(error);
-    _handler.next(error.requestOptions);
-  }
+  ]) => _handler.reject(error, callFollowingErrorInterceptor);
 }
 
-/// Forwards to the real handler. The library rejects a response only when
-/// its store fails; the app then gets the network response unstored.
+/// Forwards to the real handler.
 class _StoringHandler extends ResponseInterceptorHandler {
-  new(this._handler, this._response, {required this.onStoreError});
+  new(this._handler, {required this.onPassOn});
 
   final ResponseInterceptorHandler _handler;
 
-  /// The response as it came from the network.
-  final Response<dynamic> _response;
-  final void Function(DioException error) onStoreError;
+  /// Runs when the library passes the response on.
+  final void Function() onPassOn;
 
   /// A `304` to a request the cache made conditional turns into the stored
   /// response; one still here found no entry, for example after
   /// `clearCache()`, and fails as dio's own `validateStatus` would fail it.
   @override
   void next(Response<dynamic> response) {
+    onPassOn();
     if (response.statusCode == 304 &&
         response.requestOptions.extra[_revalidatingKey] == true) {
       _handler.reject(
@@ -385,10 +500,7 @@ class _StoringHandler extends ResponseInterceptorHandler {
   void reject(
     DioException error, [
     bool callFollowingErrorInterceptor = false,
-  ]) {
-    onStoreError(error);
-    next(_response);
-  }
+  ]) => _handler.reject(error, callFollowingErrorInterceptor);
 }
 
 /// The offline fallback of [CacheInterceptor.fallback].
