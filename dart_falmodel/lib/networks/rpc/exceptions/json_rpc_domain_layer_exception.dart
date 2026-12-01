@@ -19,7 +19,7 @@ class JsonRpcDomainLayerException extends JsonRpcCommonException {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcDomainLayerException(
     type: type ?? this.type,
@@ -53,7 +53,7 @@ class JsonRpcInternalApiDomainLayerException
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcInternalApiDomainLayerException(
     type: type ?? this.type,
@@ -88,7 +88,7 @@ class JsonRpcExternalApiDomainLayerException
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcExternalApiDomainLayerException(
     type: type ?? this.type,
@@ -122,7 +122,7 @@ class JsonRpcInvalidRequestDomainLayerException
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcInvalidRequestDomainLayerException(
     type: type ?? this.type,
@@ -160,7 +160,7 @@ class JsonRpcBadRequestDomainLayerException
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcBadRequestDomainLayerException(
     userMessage: userMessage ?? this.userMessage,

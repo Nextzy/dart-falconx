@@ -2,6 +2,12 @@ import 'package:dart_faltool/src/src.dart';
 import 'package:test/test.dart';
 
 void main() {
+  test('unescapeHtml reverses escapeHtml without double decoding', () {
+    const raw = '<a href="x">&lt; & \'</a>';
+    expect(raw.escapeHtml().unescapeHtml(), raw);
+    expect('a &lt; b'.escapeHtml().unescapeHtml(), 'a &lt; b');
+  });
+
   group('FalconToolStringExtension', () {
     group('Whitespace and Formatting', () {
       test('removeWhiteSpace removes all whitespace', () {

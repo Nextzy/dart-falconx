@@ -21,7 +21,7 @@ class JsonRpcCommonException extends CommonException {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcCommonException(
     type: type ?? this.type,

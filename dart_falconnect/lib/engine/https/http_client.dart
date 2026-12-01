@@ -1,4 +1,5 @@
 import 'package:dart_falconnect/src/engine/https/adapter/platform_adapter.dart';
+import 'package:dart_falconnect/src/engine/https/interceptors/auth_hosts.dart';
 import 'package:dart_falconnect/src/engine/https/interceptors/log_redaction.dart'
     show matchesName;
 import 'package:dart_falconnect/src/src.dart';
@@ -74,9 +75,11 @@ abstract class BaseHttpClient implements RequestApiService {
   /// Applies [config] to requests that start after this call returns.
   ///
   /// Throws, and keeps the current configuration, when an interceptor
-  /// cannot be built from [config], dio rejects one of its options, or
-  /// its `ioAdapter` box is malformed.
+  /// cannot be built from [config], dio rejects one of its options, its
+  /// `ioAdapter` box is malformed, or its `auth` box has no host to send
+  /// the token to: a `baseUrl` with no host and no `allowedHosts`.
   void configure(HttpClientConfig config) {
+    config.auth?.checkHosts(config.baseUrl);
     // A dry run on a scratch Dio: dio checks options in its setters, so a
     // value it rejects throws here, before this client changes.
     config.applyTo(Dio());
@@ -134,6 +137,7 @@ abstract class BaseHttpClient implements RequestApiService {
     final adapterBuilt =
         adapterBox != null &&
         (_builtAdapter == null ||
+            _builtAdapter is _DisposedAdapter ||
             previous == null ||
             platformAdapterBox(previous) != adapterBox);
     final adapter = adapterBuilt
@@ -192,12 +196,15 @@ abstract class BaseHttpClient implements RequestApiService {
   }
 
   /// Disposes the stateful interceptors of the current configuration, and
-  /// closes the adapter this client built with `force: false`, restoring
-  /// the adapter [dio] had before.
+  /// closes the adapter this client built with `force: false`.
+  ///
+  /// Afterwards every request the cache cannot answer fails with a
+  /// [StateError] inside a [DioException], through whichever adapter [dio]
+  /// holds: a request that outlives the client never goes out unpinned. A
+  /// later [configure] builds new limiters and a new adapter, or restores the
+  /// adapter [dio] had before when its config has no adapter box.
   ///
   /// Needed at the end of a test or a CLI; a Flutter app never calls it.
-  /// A later [configure] builds new limiters and a new adapter instead of
-  /// keeping these.
   void dispose() {
     final rateLimit = _rateLimit;
     if (rateLimit is TokenBucketRateLimitInterceptor) {
@@ -208,7 +215,7 @@ abstract class BaseHttpClient implements RequestApiService {
     _concurrency?.dispose();
     _rateLimit = null;
     _concurrency = null;
-    _swapAdapter(null);
+    _swapAdapter(const _DisposedAdapter());
   }
 
   @override
@@ -218,7 +225,7 @@ abstract class BaseHttpClient implements RequestApiService {
     Options? options,
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   }) => _request(
@@ -242,7 +249,7 @@ abstract class BaseHttpClient implements RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   }) => _request(
@@ -268,7 +275,7 @@ abstract class BaseHttpClient implements RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   }) => _request(
@@ -294,7 +301,7 @@ abstract class BaseHttpClient implements RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   }) => _request(
@@ -320,7 +327,7 @@ abstract class BaseHttpClient implements RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   }) => _request(
@@ -346,7 +353,7 @@ abstract class BaseHttpClient implements RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   }) => _request(
@@ -370,7 +377,7 @@ abstract class BaseHttpClient implements RequestApiService {
     Map<String, Object?>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   }) => _request(
@@ -395,12 +402,12 @@ abstract class BaseHttpClient implements RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    required bool isUseToken,
+    required bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   }) {
     final requestOptions = (options ?? Options()).copyWith(method: method)
-      ..useToken = isUseToken;
+      ..useToken = isUseToken ?? options?.useToken ?? true;
     return _dio
         .request<dynamic>(
           path,
@@ -530,6 +537,7 @@ abstract class BaseHttpClient implements RequestApiService {
       requestBody: box.requestBody,
       responseHeader: box.responseHeader,
       responseBody: box.responseBody,
+      maxBodyBytes: box.maxBodyBytes,
       error: box.error,
       redactHeaders: box.redactHeaders,
       redactQueryParameters: box.redactQueryParameters,
@@ -591,4 +599,25 @@ abstract class BaseHttpClient implements RequestApiService {
       // A broken log sink must not turn a request into a failure.
     }
   }
+}
+
+/// Answers every request with an error, for a client that was disposed.
+class _DisposedAdapter implements HttpClientAdapter {
+  const new();
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) => Future.error(
+    DioException(
+      requestOptions: options,
+      type: DioExceptionType.unknown,
+      error: StateError('client disposed'),
+    ),
+  );
+
+  @override
+  void close({bool force = false}) {}
 }

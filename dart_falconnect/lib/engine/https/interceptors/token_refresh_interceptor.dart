@@ -3,14 +3,16 @@ import 'dart:async';
 import 'package:dart_falconnect/engine/https/extensions/use_token_extensions.dart';
 import 'package:dart_falconnect/engine/https/interceptors/auth_session.dart';
 import 'package:dart_falconnect/src/engine/https/interceptors/auth_extra.dart';
+import 'package:dart_falconnect/src/engine/https/interceptors/auth_hosts.dart';
 import 'package:dio/dio.dart';
 
 /// Refreshes the access token on a 401 and sends the request again.
 ///
 /// It acts only on a 401 to a request that carried a token stamped by
 /// `RequestStampInterceptor` of the same [session], whose `useToken` is
-/// true, that is not a re-send, not sent from inside the refresh, and whose
-/// token did not already fail to refresh. Any other error passes on.
+/// true, that goes to an allowed host, that is not a re-send, not sent
+/// from inside the refresh, and whose token did not already fail to
+/// refresh. Any other error passes on.
 ///
 /// Many 401s at once share one refresh. A request whose token is already
 /// older than the current one is sent again without a refresh. The re-send
@@ -28,7 +30,8 @@ class TokenRefreshInterceptor extends Interceptor {
   /// The session shared with the stamp.
   final AuthSession session;
 
-  /// The Dio that sends each re-send.
+  /// The Dio that sends each re-send; its `options.baseUrl` sets the host
+  /// the token may go to.
   final Dio dio;
 
   @override
@@ -40,6 +43,7 @@ class TokenRefreshInterceptor extends Interceptor {
     final token = options.stampedToken;
     if (err.response?.statusCode != 401 ||
         !options.useToken ||
+        !session.config.allowsToken(options, baseUrl: dio.options.baseUrl) ||
         token == null ||
         session.isInsideRefresh ||
         session.isFailedToken(token)) {

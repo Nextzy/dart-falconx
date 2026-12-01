@@ -19,7 +19,7 @@ class JsonRpcDataLayerException extends JsonRpcCommonException {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcDataLayerException(
     type: type ?? this.type,
@@ -49,7 +49,7 @@ class JsonRpcDatabaseException extends JsonRpcDataLayerException {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcDatabaseException(
     type: type ?? this.type,
@@ -79,7 +79,7 @@ class JsonRpcExternalApiDataLayerException extends JsonRpcDataLayerException {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => JsonRpcExternalApiDataLayerException(
     type: type ?? this.type,

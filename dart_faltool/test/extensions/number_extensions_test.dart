@@ -173,6 +173,14 @@ void main() {
   });
 
   group('FalconToolDoubleExtensions', () {
+    test('roundToPlaces keeps values that rounding would saturate', () {
+      expect(1e17.roundToPlaces(2), 1e17);
+      expect(double.infinity.roundToPlaces(2), double.infinity);
+      expect(double.nan.roundToPlaces(2).isNaN, isTrue);
+      expect(1e307.roundToPlaces(2), 1e307);
+      expect(1.5.roundToPlaces(400), 1.5);
+    });
+
     test('roundToPlaces rounds to specified decimal places', () {
       expect(3.14159.roundToPlaces(2), 3.14);
       expect(3.14159.roundToPlaces(4), 3.1416);
@@ -429,6 +437,12 @@ void main() {
       expect(nullNum.toDoubleOrZero(), 0.0);
       expect(intNum.toDoubleOrZero(), 5.0);
       expect(doubleNum.toDoubleOrZero(), 3.14);
+    });
+
+    test('toIntOrZero returns 0 for NaN and Infinity', () {
+      expect(double.nan.toIntOrZero(), 0);
+      expect(double.infinity.toIntOrZero(), 0);
+      expect(double.negativeInfinity.toIntOrZero(), 0);
     });
 
     test('toIntOrZero converts to int or returns 0', () {

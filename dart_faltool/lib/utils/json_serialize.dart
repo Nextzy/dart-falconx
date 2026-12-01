@@ -1,7 +1,8 @@
 /// A collection of static helpers for common JSON serialization conversions.
 class JsonSerializeUtil {
   /// Converts a [DateTime] to a Unix timestamp (seconds since epoch).
-  static int dateTimeToUnix(DateTime dt) => dt.millisecondsSinceEpoch ~/ 1000;
+  static int dateTimeToUnix(DateTime dt) =>
+      (dt.millisecondsSinceEpoch / 1000).floor();
 
   /// Converts a Unix timestamp (seconds) to a UTC [DateTime].
   static DateTime unixToDateTime(int seconds) =>

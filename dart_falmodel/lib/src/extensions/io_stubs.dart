@@ -28,3 +28,6 @@ class PathNotFoundException extends FileSystemException;
 
 /// Web stub for `dart:io` [SocketException].
 class SocketException extends IOException;
+
+/// Web stub for `dart:io` [WebSocketException].
+class WebSocketException implements IOException;

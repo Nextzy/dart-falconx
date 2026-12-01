@@ -1,3 +1,6 @@
+// The 'across a DST change' group proves its fix only under
+// `TZ=America/New_York dart test test/extensions/date_time_extension_test.dart`;
+// under UTC its cases pass without crossing a DST change.
 import 'package:dart_faltool/src/src.dart';
 import 'package:test/test.dart';
 
@@ -1224,5 +1227,99 @@ void main() {
         });
       });
     });
+  });
+
+  group('Calendar arithmetic on calendar fields', () {
+    test('addMonths keeps UTC, time of day, and clamps the day', () {
+      final result = DateTime.utc(2024, 1, 31, 10).addMonths(1);
+
+      expect(result, equals(DateTime.utc(2024, 2, 29, 10)));
+      expect(result.isUtc, isTrue);
+    });
+
+    test('addYears keeps UTC and clamps Feb 29 like addMonths', () {
+      final utc = DateTime.utc(2024, 2, 29, 10).addYears(1);
+
+      expect(utc, equals(DateTime.utc(2025, 2, 28, 10)));
+      expect(DateTime(2024, 2, 29).addYears(1), equals(DateTime(2025, 2, 28)));
+    });
+
+    test('subtractMonths crosses a year boundary', () {
+      expect(
+        DateTime.utc(2024, 1, 31).subtractMonths(2),
+        equals(DateTime.utc(2023, 11, 30)),
+      );
+    });
+
+    test('weekOfYear returns the ISO 8601 week', () {
+      final cases = <(DateTime, int)>[
+        (DateTime(2016, 1, 1), 53),
+        (DateTime(2021, 1, 1), 53),
+        (DateTime(2022, 1, 1), 52),
+        (DateTime(2023, 1, 1), 52),
+        (DateTime(2027, 1, 1), 53),
+        (DateTime.utc(2021, 1, 4), 1),
+        (DateTime.utc(2024, 12, 30), 1),
+      ];
+
+      for (final (date, week) in cases) {
+        expect(date.weekOfYear, equals(week), reason: '$date');
+      }
+    });
+
+    test('toUnixTimestamp floors before 1970', () {
+      final date = DateTime.utc(1969, 12, 31, 23, 59, 59, 500);
+
+      expect(date.toUnixTimestamp, equals(-1));
+      expect(JsonSerializeUtil.dateTimeToUnix(date), equals(-1));
+    });
+
+    test('Duration formats a negative value with a leading minus', () {
+      expect(const Duration(hours: -2).toHumanReadable(), startsWith('-'));
+      expect(const Duration(hours: -2).toHumanReadable(), equals('-2h'));
+      expect(const Duration(seconds: -5).toTimeString(), equals('-00:00:05'));
+    });
+
+    test('Duration under one second below zero formats as zero', () {
+      expect(const Duration(milliseconds: -500).toHumanReadable(), '0s');
+      expect(const Duration(milliseconds: -500).toTimeString(), '00:00:00');
+    });
+
+    test('Duration of the minimum microseconds formats without overflow', () {
+      const min = Duration(microseconds: -9223372036854775808);
+
+      expect(min.toTimeString(), startsWith('-'));
+      expect(min.toHumanReadable(), startsWith('-'));
+    }, testOn: 'vm');
+
+    test('addDays keeps UTC and the time of day', () {
+      final result = DateTime.utc(2024, 1, 31, 10, 30).addDays(1);
+
+      expect(result, equals(DateTime.utc(2024, 2, 1, 10, 30)));
+      expect(result.isUtc, isTrue);
+    });
+
+    group('across a DST change', () {
+      test('nextWeekday lands on the requested weekday', () {
+        final result = DateTime(2023, 11, 4).nextWeekday(DateTime.saturday);
+
+        expect(result.weekday, equals(DateTime.saturday));
+        expect(result, equals(DateTime(2023, 11, 11)));
+      });
+
+      test('previousWeekday lands on the requested weekday', () {
+        final result = DateTime(
+          2023,
+          11,
+          11,
+        ).previousWeekday(DateTime.saturday);
+
+        expect(result, equals(DateTime(2023, 11, 4)));
+      });
+
+      test('weekOfYear ignores the shortened week', () {
+        expect(DateTime(2023, 3, 13).weekOfYear, equals(11));
+      });
+    }, testOn: 'vm');
   });
 }

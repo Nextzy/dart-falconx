@@ -13,6 +13,9 @@ class SocketBoundResource<EntityType, ResponseType> {
 
   /// Wraps [createCallStream] in a [Stream] of [Result]<[EntityType]>.
   ///
+  /// Processes one frame at a time, in source order; a slow [processResponse]
+  /// or [saveCallResult] delays later frames.
+  ///
   /// [processResponse] maps each [ResponseType] to [EntityType]; required when
   /// the two types differ. [whenSave] determines whether [saveCallResult] is
   /// called. [error] is invoked on failures before emitting a failure result.
@@ -33,80 +36,62 @@ class SocketBoundResource<EntityType, ResponseType> {
       'are different',
     );
 
-    // Start: inner function
-    void onHandleException({
-      required VoidErrorCallback? onError,
-      required Object exception,
-      required StackTrace? stackTrace,
-      required EventSink<Result<EntityType>> sink,
-    }) {
+    Result<EntityType> toFailure(Object exception, StackTrace? stackTrace) {
       try {
-        onError?.call(exception, stackTrace);
+        error?.call(exception, stackTrace);
         // Catches all exceptions including non-Exception types
         // from external callback code.
         // ignore: avoid_catches_without_on_clauses
       } catch (callbackException, callbackStackTrace) {
-        sink.add(
-          Result.failure(
-            callbackException.toException(stackTrace: callbackStackTrace),
-          ),
+        return Result.failure(
+          callbackException.toException(stackTrace: callbackStackTrace),
         );
-        return;
       }
-
-      sink.add(Result.failure(exception.toException(stackTrace: stackTrace)));
 
       if (log) {
         // Intentional debug logging for socket operations.
         // ignore: avoid_print
         print('Operation failed $exception');
       }
+      return Result.failure(exception.toException(stackTrace: stackTrace));
     }
-    // End: inner function
 
-    return createCallStream().transform(
-      StreamTransformer<ResponseType, Result<EntityType>>.fromHandlers(
-        handleData: (response, sink) async {
-          try {
-            late EntityType data;
-            if (processResponse != null) {
-              final processedData = await processResponse(response);
-              data = processedData;
-            } else {
-              final castData = response as EntityType;
-              data = castData;
-            }
+    Future<Result<EntityType>> toResult(ResponseType response) async {
+      try {
+        final EntityType data;
+        if (processResponse != null) {
+          data = await processResponse(response);
+        } else {
+          data = response as EntityType;
+        }
 
-            if ((whenSave?.call(data) ?? false) && saveCallResult != null) {
-              await saveCallResult(data);
-              if (log) {
-                // Intentional debug logging for socket operations.
-                // ignore: avoid_print
-                print('Success save result data');
-              }
-            }
-            sink.add(Result.success(data));
-          } on Exception catch (exception, stackTrace) {
-            onHandleException(
-              onError: error,
-              exception: exception,
-              stackTrace: stackTrace,
-              sink: sink,
-            );
+        if ((whenSave?.call(data) ?? false) && saveCallResult != null) {
+          await saveCallResult(data);
+          if (log) {
+            // Intentional debug logging for socket operations.
+            // ignore: avoid_print
+            print('Success save result data');
           }
-        },
-        handleError: (exception, stackTrace, sink) {
-          onHandleException(
-            onError: error,
-            exception: exception,
-            stackTrace: stackTrace,
-            sink: sink,
-          );
-        },
-        handleDone: (sink) {
-          sink.close();
-        },
-      ),
-    );
+        }
+        return Result.success(data);
+        // Catches all exceptions including non-Exception types
+        // from external callback code.
+        // ignore: avoid_catches_without_on_clauses
+      } catch (exception, stackTrace) {
+        return toFailure(exception, stackTrace);
+      }
+    }
+
+    return createCallStream()
+        .asyncMap(toResult)
+        .transform(
+          StreamTransformer<
+            Result<EntityType>,
+            Result<EntityType>
+          >.fromHandlers(
+            handleError: (exception, stackTrace, sink) =>
+                sink.add(toFailure(exception, stackTrace)),
+          ),
+        );
   }
 }

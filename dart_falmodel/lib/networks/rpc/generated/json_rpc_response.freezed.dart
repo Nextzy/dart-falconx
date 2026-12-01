@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$JsonRpcResponse<RESULT extends JsonRpcResult> {
 
-@JsonKey(includeFromJson: true, includeToJson: true) String get jsonrpc;@JsonKey(includeFromJson: true, includeToJson: true) int get id;@JsonKey(includeFromJson: true, includeToJson: true) RESULT get result;
+@JsonKey(includeFromJson: true, includeToJson: true) String get jsonrpc;@JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) Object? get id;@JsonKey(includeFromJson: true, includeToJson: true) RESULT get result;
 /// Create a copy of JsonRpcResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,14 +30,14 @@ $JsonRpcResponseCopyWith<RESULT, JsonRpcResponse<RESULT>> get copyWith => _$Json
 @override
 bool operator ==(Object other) {
   final _this = this as JsonRpcResponse<RESULT>;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is JsonRpcResponse<RESULT>&&(identical(other.jsonrpc, _this.jsonrpc) || other.jsonrpc == _this.jsonrpc)&&(identical(other.id, _this.id) || other.id == _this.id)&&const DeepCollectionEquality().equals(other.result, _this.result));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is JsonRpcResponse<RESULT>&&(identical(other.jsonrpc, _this.jsonrpc) || other.jsonrpc == _this.jsonrpc)&&const DeepCollectionEquality().equals(other.id, _this.id)&&const DeepCollectionEquality().equals(other.result, _this.result));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as JsonRpcResponse<RESULT>;
-  return Object.hash(runtimeType,_this.jsonrpc,_this.id,const DeepCollectionEquality().hash(_this.result));
+  return Object.hash(runtimeType,_this.jsonrpc,const DeepCollectionEquality().hash(_this.id),const DeepCollectionEquality().hash(_this.result));
 }
 
 @override
@@ -54,7 +54,7 @@ abstract mixin class $JsonRpcResponseCopyWith<RESULT extends JsonRpcResult,$Res>
   factory $JsonRpcResponseCopyWith(JsonRpcResponse<RESULT> value, $Res Function(JsonRpcResponse<RESULT>) _then) = _$JsonRpcResponseCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true) int id,@JsonKey(includeFromJson: true, includeToJson: true) RESULT result
+@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) Object? id,@JsonKey(includeFromJson: true, includeToJson: true) RESULT result
 });
 
 
@@ -71,11 +71,10 @@ class _$JsonRpcResponseCopyWithImpl<RESULT extends JsonRpcResult,$Res>
 
 /// Create a copy of JsonRpcResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? jsonrpc = null,Object? id = null,Object? result = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? jsonrpc = null,Object? id = freezed,Object? result = null,}) {
   return _then(JsonRpcResponse(
 jsonrpc: null == jsonrpc ? _self.jsonrpc : jsonrpc // ignore: cast_nullable_to_non_nullable
-as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as String,id: freezed == id ? _self.id : id ,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as RESULT,
   ));
 }
@@ -158,7 +157,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  int id, @JsonKey(includeFromJson: true, includeToJson: true)  RESULT result)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson)  Object? id, @JsonKey(includeFromJson: true, includeToJson: true)  RESULT result)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _JsonRpcResponse() when $default != null:
 return $default(_that.jsonrpc,_that.id,_that.result);case _:
@@ -179,7 +178,7 @@ return $default(_that.jsonrpc,_that.id,_that.result);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  int id, @JsonKey(includeFromJson: true, includeToJson: true)  RESULT result)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson)  Object? id, @JsonKey(includeFromJson: true, includeToJson: true)  RESULT result)  $default,) {final _that = this;
 switch (_that) {
 case _JsonRpcResponse():
 return $default(_that.jsonrpc,_that.id,_that.result);}
@@ -196,7 +195,7 @@ return $default(_that.jsonrpc,_that.id,_that.result);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  int id, @JsonKey(includeFromJson: true, includeToJson: true)  RESULT result)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson)  Object? id, @JsonKey(includeFromJson: true, includeToJson: true)  RESULT result)?  $default,) {final _that = this;
 switch (_that) {
 case _JsonRpcResponse() when $default != null:
 return $default(_that.jsonrpc,_that.id,_that.result);case _:
@@ -211,11 +210,11 @@ return $default(_that.jsonrpc,_that.id,_that.result);case _:
 @JsonSerializable(genericArgumentFactories: true)
 
 class _JsonRpcResponse<RESULT extends JsonRpcResult> implements JsonRpcResponse<RESULT> {
-  const _JsonRpcResponse({@JsonKey(includeFromJson: true, includeToJson: true) required this.jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true) required this.id, @JsonKey(includeFromJson: true, includeToJson: true) required this.result});
+  const _JsonRpcResponse({@JsonKey(includeFromJson: true, includeToJson: true) required this.jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) required this.id, @JsonKey(includeFromJson: true, includeToJson: true) required this.result});
   factory _JsonRpcResponse.fromJson(Map<String, dynamic> json,RESULT Function(Object?) fromJsonRESULT) => _$JsonRpcResponseFromJson(json,fromJsonRESULT);
 
 @override@JsonKey(includeFromJson: true, includeToJson: true) final  String jsonrpc;
-@override@JsonKey(includeFromJson: true, includeToJson: true) final  int id;
+@override@JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) final  Object? id;
 @override@JsonKey(includeFromJson: true, includeToJson: true) final  RESULT result;
 
 /// Create a copy of JsonRpcResponse
@@ -231,13 +230,13 @@ Map<String, dynamic> toJson(Object? Function(RESULT) toJsonRESULT) {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JsonRpcResponse<RESULT>&&(identical(other.jsonrpc, jsonrpc) || other.jsonrpc == jsonrpc)&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.result, result));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JsonRpcResponse<RESULT>&&(identical(other.jsonrpc, jsonrpc) || other.jsonrpc == jsonrpc)&&const DeepCollectionEquality().equals(other.id, id)&&const DeepCollectionEquality().equals(other.result, result));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,jsonrpc,id,const DeepCollectionEquality().hash(result));
+    return Object.hash(runtimeType,jsonrpc,const DeepCollectionEquality().hash(id),const DeepCollectionEquality().hash(result));
 }
 
 @override
@@ -253,7 +252,7 @@ abstract mixin class _$JsonRpcResponseCopyWith<RESULT extends JsonRpcResult,$Res
   factory _$JsonRpcResponseCopyWith(_JsonRpcResponse<RESULT> value, $Res Function(_JsonRpcResponse<RESULT>) _then) = __$JsonRpcResponseCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true) int id,@JsonKey(includeFromJson: true, includeToJson: true) RESULT result
+@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) Object? id,@JsonKey(includeFromJson: true, includeToJson: true) RESULT result
 });
 
 
@@ -270,11 +269,10 @@ class __$JsonRpcResponseCopyWithImpl<RESULT extends JsonRpcResult,$Res>
 
 /// Create a copy of JsonRpcResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? jsonrpc = null,Object? id = null,Object? result = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? jsonrpc = null,Object? id = freezed,Object? result = null,}) {
   return _then(_JsonRpcResponse<RESULT>(
 jsonrpc: null == jsonrpc ? _self.jsonrpc : jsonrpc // ignore: cast_nullable_to_non_nullable
-as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
+as String,id: freezed == id ? _self.id : id ,result: null == result ? _self.result : result // ignore: cast_nullable_to_non_nullable
 as RESULT,
   ));
 }
@@ -286,7 +284,7 @@ as RESULT,
 /// @nodoc
 mixin _$JsonRpcErrorResponse {
 
-@JsonKey(includeFromJson: true, includeToJson: true) String get jsonrpc;@JsonKey(includeFromJson: true, includeToJson: true) int get id;@JsonKey(includeFromJson: true, includeToJson: true) List<JsonRpcError> get errors;
+@JsonKey(includeFromJson: true, includeToJson: true) String get jsonrpc;@JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) Object? get id;@JsonKey(includeFromJson: true, includeToJson: true) List<JsonRpcError> get errors;
 /// Create a copy of JsonRpcErrorResponse
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -300,14 +298,14 @@ $JsonRpcErrorResponseCopyWith<JsonRpcErrorResponse> get copyWith => _$JsonRpcErr
 @override
 bool operator ==(Object other) {
   final _this = this as JsonRpcErrorResponse;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is JsonRpcErrorResponse&&(identical(other.jsonrpc, _this.jsonrpc) || other.jsonrpc == _this.jsonrpc)&&(identical(other.id, _this.id) || other.id == _this.id)&&const DeepCollectionEquality().equals(other.errors, _this.errors));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is JsonRpcErrorResponse&&(identical(other.jsonrpc, _this.jsonrpc) || other.jsonrpc == _this.jsonrpc)&&const DeepCollectionEquality().equals(other.id, _this.id)&&const DeepCollectionEquality().equals(other.errors, _this.errors));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as JsonRpcErrorResponse;
-  return Object.hash(runtimeType,_this.jsonrpc,_this.id,const DeepCollectionEquality().hash(_this.errors));
+  return Object.hash(runtimeType,_this.jsonrpc,const DeepCollectionEquality().hash(_this.id),const DeepCollectionEquality().hash(_this.errors));
 }
 
 @override
@@ -324,7 +322,7 @@ abstract mixin class $JsonRpcErrorResponseCopyWith<$Res>  {
   factory $JsonRpcErrorResponseCopyWith(JsonRpcErrorResponse value, $Res Function(JsonRpcErrorResponse) _then) = _$JsonRpcErrorResponseCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true) int id,@JsonKey(includeFromJson: true, includeToJson: true) List<JsonRpcError> errors
+@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) Object? id,@JsonKey(includeFromJson: true, includeToJson: true) List<JsonRpcError> errors
 });
 
 
@@ -341,11 +339,10 @@ class _$JsonRpcErrorResponseCopyWithImpl<$Res>
 
 /// Create a copy of JsonRpcErrorResponse
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? jsonrpc = null,Object? id = null,Object? errors = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? jsonrpc = null,Object? id = freezed,Object? errors = null,}) {
   return _then(JsonRpcErrorResponse(
 jsonrpc: null == jsonrpc ? _self.jsonrpc : jsonrpc // ignore: cast_nullable_to_non_nullable
-as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,errors: null == errors ? _self.errors : errors // ignore: cast_nullable_to_non_nullable
+as String,id: freezed == id ? _self.id : id ,errors: null == errors ? _self.errors : errors // ignore: cast_nullable_to_non_nullable
 as List<JsonRpcError>,
   ));
 }
@@ -428,7 +425,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  int id, @JsonKey(includeFromJson: true, includeToJson: true)  List<JsonRpcError> errors)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson)  Object? id, @JsonKey(includeFromJson: true, includeToJson: true)  List<JsonRpcError> errors)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _JsonRpcErrorResponse() when $default != null:
 return $default(_that.jsonrpc,_that.id,_that.errors);case _:
@@ -449,7 +446,7 @@ return $default(_that.jsonrpc,_that.id,_that.errors);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  int id, @JsonKey(includeFromJson: true, includeToJson: true)  List<JsonRpcError> errors)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson)  Object? id, @JsonKey(includeFromJson: true, includeToJson: true)  List<JsonRpcError> errors)  $default,) {final _that = this;
 switch (_that) {
 case _JsonRpcErrorResponse():
 return $default(_that.jsonrpc,_that.id,_that.errors);}
@@ -466,7 +463,7 @@ return $default(_that.jsonrpc,_that.id,_that.errors);}
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  int id, @JsonKey(includeFromJson: true, includeToJson: true)  List<JsonRpcError> errors)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson)  Object? id, @JsonKey(includeFromJson: true, includeToJson: true)  List<JsonRpcError> errors)?  $default,) {final _that = this;
 switch (_that) {
 case _JsonRpcErrorResponse() when $default != null:
 return $default(_that.jsonrpc,_that.id,_that.errors);case _:
@@ -481,11 +478,11 @@ return $default(_that.jsonrpc,_that.id,_that.errors);case _:
 @JsonSerializable()
 
 class _JsonRpcErrorResponse implements JsonRpcErrorResponse {
-  const _JsonRpcErrorResponse({@JsonKey(includeFromJson: true, includeToJson: true) required this.jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true) required this.id, @JsonKey(includeFromJson: true, includeToJson: true) required  List<JsonRpcError> errors}): _errors = errors;
+  const _JsonRpcErrorResponse({@JsonKey(includeFromJson: true, includeToJson: true) required this.jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) required this.id, @JsonKey(includeFromJson: true, includeToJson: true) required  List<JsonRpcError> errors}): _errors = errors;
   factory _JsonRpcErrorResponse.fromJson(Map<String, dynamic> json) => _$JsonRpcErrorResponseFromJson(json);
 
 @override@JsonKey(includeFromJson: true, includeToJson: true) final  String jsonrpc;
-@override@JsonKey(includeFromJson: true, includeToJson: true) final  int id;
+@override@JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) final  Object? id;
  final  List<JsonRpcError> _errors;
 @override@JsonKey(includeFromJson: true, includeToJson: true) List<JsonRpcError> get errors {
   if (_errors is EqualUnmodifiableListView) return _errors;
@@ -507,13 +504,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JsonRpcErrorResponse&&(identical(other.jsonrpc, jsonrpc) || other.jsonrpc == jsonrpc)&&(identical(other.id, id) || other.id == id)&&const DeepCollectionEquality().equals(other.errors, _errors));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JsonRpcErrorResponse&&(identical(other.jsonrpc, jsonrpc) || other.jsonrpc == jsonrpc)&&const DeepCollectionEquality().equals(other.id, id)&&const DeepCollectionEquality().equals(other.errors, _errors));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,jsonrpc,id,const DeepCollectionEquality().hash(_errors));
+    return Object.hash(runtimeType,jsonrpc,const DeepCollectionEquality().hash(id),const DeepCollectionEquality().hash(_errors));
 }
 
 @override
@@ -529,7 +526,7 @@ abstract mixin class _$JsonRpcErrorResponseCopyWith<$Res> implements $JsonRpcErr
   factory _$JsonRpcErrorResponseCopyWith(_JsonRpcErrorResponse value, $Res Function(_JsonRpcErrorResponse) _then) = __$JsonRpcErrorResponseCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true) int id,@JsonKey(includeFromJson: true, includeToJson: true) List<JsonRpcError> errors
+@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true, fromJson: jsonRpcIdFromJson) Object? id,@JsonKey(includeFromJson: true, includeToJson: true) List<JsonRpcError> errors
 });
 
 
@@ -546,11 +543,10 @@ class __$JsonRpcErrorResponseCopyWithImpl<$Res>
 
 /// Create a copy of JsonRpcErrorResponse
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? jsonrpc = null,Object? id = null,Object? errors = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? jsonrpc = null,Object? id = freezed,Object? errors = null,}) {
   return _then(_JsonRpcErrorResponse(
 jsonrpc: null == jsonrpc ? _self.jsonrpc : jsonrpc // ignore: cast_nullable_to_non_nullable
-as String,id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int,errors: null == errors ? _self._errors : errors // ignore: cast_nullable_to_non_nullable
+as String,id: freezed == id ? _self.id : id ,errors: null == errors ? _self._errors : errors // ignore: cast_nullable_to_non_nullable
 as List<JsonRpcError>,
   ));
 }

@@ -69,57 +69,6 @@ void main() {
       });
     });
 
-    group('retryWithBackoff', () {
-      test('should succeed on first attempt', () async {
-        var attempts = 0;
-        final future = Future(() {
-          attempts++;
-          return 'success';
-        });
-
-        final result = await future.retryWithBackoff();
-        expect(result, 'success');
-        expect(attempts, 1);
-      });
-
-      test('should work with pre-completed futures', () async {
-        final future = Future.value('success');
-
-        final result = await future.retryWithBackoff(
-          maxAttempts: 3,
-          delay: const Duration(milliseconds: 10),
-        );
-        expect(result, 'success');
-      });
-
-      test('should fail after max attempts', () async {
-        final future = Future(() {
-          throw Exception('Always fail');
-        });
-
-        expect(
-          () => future.retryWithBackoff(
-            maxAttempts: 3,
-            delay: const Duration(milliseconds: 10),
-          ),
-          throwsException,
-        );
-      });
-
-      test('should fail immediately with retryIf returning false', () async {
-        final future = Future<String>.error(Exception('Not retryable'));
-
-        expect(
-          () => future.retryWithBackoff(
-            maxAttempts: 3,
-            delay: const Duration(milliseconds: 10),
-            retryIf: (error) => false,
-          ),
-          throwsException,
-        );
-      });
-    });
-
     group('ignoreErrors', () {
       test('should ignore errors and complete normally', () async {
         final future = Future<void>.error(Exception('Error'));
@@ -184,20 +133,36 @@ void main() {
       test('should transform error', () async {
         final future = Future<String>.error(Exception('Original'));
 
-        try {
-          await future.mapError((error) => Exception('Transformed'));
-          fail('Should have thrown');
-          // Generic catch needed to verify error transformation.
-          // ignore: avoid_catches_without_on_clauses
-        } catch (e) {
-          expect(e.toString(), contains('Transformed'));
-        }
+        await expectLater(
+          future.mapError((error, stackTrace) => Exception('Transformed')),
+          throwsA(
+            isA<Exception>().having(
+              (e) => e.toString(),
+              'message',
+              contains('Transformed'),
+            ),
+          ),
+        );
+      });
+
+      test('should keep the original stack trace', () async {
+        final original = StackTrace.fromString('original-frame');
+        final future = Future<String>.error(Exception('Original'), original);
+
+        final caught = await future
+            .mapError((error, stackTrace) => Exception('Transformed'))
+            .then<StackTrace?>(
+              (_) => null,
+              onError: (Object _, StackTrace st) => st,
+            );
+
+        expect(caught.toString(), original.toString());
       });
 
       test('should not transform successful results', () async {
         final future = Future.value('success');
         final result = await future.mapError(
-          (error) => Exception('Should not run'),
+          (error, stackTrace) => Exception('Should not run'),
         );
         expect(result, 'success');
       });
@@ -231,32 +196,6 @@ void main() {
         }
 
         expect(actionExecuted, true);
-      });
-    });
-
-    group('guard', () {
-      test('should execute future when condition is true', () async {
-        final future = Future.value('success');
-        final result = await future.guard(() => true, fallback: 'fallback');
-        expect(result, 'success');
-      });
-
-      test('should return fallback when condition is false', () async {
-        final future = Future.value('success');
-        final result = await future.guard(() => false, fallback: 'fallback');
-        expect(result, 'fallback');
-      });
-    });
-
-    group('delayed', () {
-      test('should delay future execution', () async {
-        final start = DateTime.now();
-        final future = Future.value('success');
-        final result = await future.delayed(const Duration(milliseconds: 100));
-        final duration = DateTime.now().difference(start);
-
-        expect(result, 'success');
-        expect(duration.inMilliseconds, greaterThanOrEqualTo(100));
       });
     });
 

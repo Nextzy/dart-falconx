@@ -5,3 +5,4 @@ export 'extensions/extensions.dart';
 export 'http_client.dart';
 export 'interceptors/interceptors.dart';
 export 'request_api_service.dart';
+export 'response_too_large_exception.dart';

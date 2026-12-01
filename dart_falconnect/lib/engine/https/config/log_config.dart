@@ -8,7 +8,11 @@ const Set<String> defaultRedactedHeaders = {
   'cookie',
   'proxy-authorization',
   'set-cookie',
+  'x-access-token',
   'x-api-key',
+  'x-auth-token',
+  'x-csrf-token',
+  'x-refresh-token',
 };
 
 /// Query parameters whose values both logs print as `REDACTED` by default;
@@ -17,10 +21,16 @@ const Set<String> defaultRedactedQueryParameters = {
   'access_token',
   'api_key',
   'apikey',
+  'auth',
   'awsaccesskeyid',
+  'client_secret',
+  'code',
+  'id_token',
   'key',
   'password',
+  'refresh_token',
   'secret',
+  'session',
   'sig',
   'signature',
   'token',
@@ -50,6 +60,9 @@ sealed class LogConfig with _$LogConfig {
 
     /// Logs the response body.
     @Default(true) bool responseBody,
+
+    /// Most UTF-8 bytes of a logged body; a longer body is cut and marked.
+    @Default(4096) int maxBodyBytes,
 
     /// Logs errors.
     @Default(true) bool error,

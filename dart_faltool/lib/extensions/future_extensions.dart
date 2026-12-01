@@ -33,53 +33,6 @@ extension FalconToolFutureExtensions<T> on Future<T> {
     return timeout(duration, onTimeout: onTimeout);
   }
 
-  /// Retries the future operation with exponential backoff.
-  ///
-  /// [maxAttempts] - Maximum number of retry attempts (default: 3)
-  /// [delay] - Initial delay between retries (default: 1 second)
-  /// [maxDelay] - Maximum delay between retries (default: 30 seconds)
-  /// [retryIf] - Optional condition to determine if retry should occur
-  ///
-  /// Example:
-  /// ```dart
-  /// final result = await apiCall().retryWithBackoff(
-  ///   maxAttempts: 5,
-  ///   delay: Duration(seconds: 2),
-  ///   retryIf: (error) => error is SocketException,
-  /// );
-  /// ```
-  Future<T> retryWithBackoff({
-    int maxAttempts = 3,
-    Duration delay = const Duration(seconds: 1),
-    Duration maxDelay = const Duration(seconds: 30),
-    bool Function(Object error)? retryIf,
-  }) async {
-    var attempt = 0;
-    var currentDelay = delay;
-
-    while (true) {
-      try {
-        return await this;
-      } catch (error) {
-        attempt++;
-
-        if (attempt >= maxAttempts || (retryIf != null && !retryIf(error))) {
-          rethrow;
-        }
-
-        await Future<void>.delayed(currentDelay);
-
-        // Exponential backoff with max delay
-        currentDelay = Duration(
-          milliseconds: (currentDelay.inMilliseconds * 2).clamp(
-            0,
-            maxDelay.inMilliseconds,
-          ),
-        );
-      }
-    }
-  }
-
   /// Executes the future and ignores any errors.
   ///
   /// Example:
@@ -123,17 +76,20 @@ extension FalconToolFutureExtensions<T> on Future<T> {
     return then(transform);
   }
 
-  /// Transforms errors from the future.
+  /// Transforms errors from the future, keeping the original stack trace.
   ///
   /// Example:
   /// ```dart
-  /// final result = await riskyOperation()
-  ///     .mapError((error) => CustomException(error.toString()));
+  /// final result = await riskyOperation().mapError(
+  ///   (error, stackTrace) => CustomException(error.toString()),
+  /// );
   /// ```
-  Future<T> mapError(Object Function(Object error) transform) {
+  Future<T> mapError(
+    Object Function(Object error, StackTrace stackTrace) transform,
+  ) {
     return catchError(
-      (Object error) =>
-          Error.throwWithStackTrace(transform(error), StackTrace.current),
+      (Object error, StackTrace stackTrace) =>
+          Error.throwWithStackTrace(transform(error, stackTrace), stackTrace),
     );
   }
 
@@ -146,32 +102,6 @@ extension FalconToolFutureExtensions<T> on Future<T> {
   /// ```
   Future<T> whenCompleteDo(FutureOr<void> Function() action) {
     return whenComplete(action);
-  }
-
-  /// Guards the future execution with a condition.
-  ///
-  /// Example:
-  /// ```dart
-  /// final result = await expensiveOperation()
-  ///     .guard(() => isNetworkAvailable,
-  ///            fallback: cachedData);
-  /// ```
-  Future<T> guard(bool Function() condition, {required T fallback}) {
-    if (!condition()) {
-      return Future.value(fallback);
-    }
-    return this;
-  }
-
-  /// Delays the execution of the future.
-  ///
-  /// Example:
-  /// ```dart
-  /// final result = await fetchData()
-  ///     .delayed(Duration(seconds: 2));
-  /// ```
-  Future<T> delayed(Duration duration) {
-    return Future<void>.delayed(duration).then((_) => this);
   }
 
   /// Cancels the future if it takes longer than the specified duration.

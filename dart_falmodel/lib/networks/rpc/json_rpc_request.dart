@@ -1,3 +1,4 @@
+import 'package:dart_falmodel/src/networks/rpc/json_rpc_id.dart';
 import 'package:dart_falmodel/src/src.dart';
 
 part 'generated/json_rpc_request.freezed.dart';
@@ -17,10 +18,10 @@ abstract class JsonRpcRequest extends JsonRpc with _$JsonRpcRequest {
     required String jsonrpc,
     @JsonKey(includeFromJson: true, includeToJson: true) required String method,
     Map<String, dynamic>? params,
-    int? id,
+    @JsonKey(fromJson: jsonRpcIdFromJson) Object? id,
   }) = _JsonRpcRequest;
 
-  const new _({super.jsonrpc, super.id}) : super();
+  const new _({super.id}) : super();
 
   /// Deserializes a [JsonRpcRequest] from a JSON map.
   factory fromJson(Map<String, dynamic> json) => _$JsonRpcRequestFromJson(json);

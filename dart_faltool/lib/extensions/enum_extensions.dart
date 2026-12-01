@@ -108,7 +108,7 @@ extension FalconEnumExtension on Enum {
   /// enum Status { activeUser, inactiveUser }
   ///
   /// Status.activeUser.toFormattedString(); // 'Active User'
-  /// Status.activeUser.toFormattedString(separator: '-'); // 'active-user'
+  /// Status.activeUser.toFormattedString(separator: '-'); // 'Active-User'
   /// ```
   String toFormattedString({String separator = ' ', bool capitalize = true}) {
     final value = toValueString();
@@ -137,18 +137,6 @@ extension FalconEnumExtension on Enum {
   /// Priority.high.enumIndex; // 2
   /// ```
   int get enumIndex => index;
-
-  /// Checks if this enum value equals another, with null safety.
-  ///
-  /// Example:
-  /// ```dart
-  /// enum Status { active, inactive }
-  ///
-  /// Status? status = Status.active;
-  /// status.isEqual(Status.active); // true
-  /// status.isEqual(Status.inactive); // false
-  /// ```
-  bool isEqual(Enum? other) => this == other;
 
   /// Checks if this enum value is in a list of values.
   ///
@@ -241,8 +229,17 @@ extension FalconEnumNullExtension<T extends Enum> on T? {
   String toValueStringOr(String defaultValue) =>
       this?.toValueString() ?? defaultValue;
 
-  /// Checks if the nullable enum equals a value.
-  bool isEqual(T value) => this == value;
+  /// Checks if this enum value, possibly null, equals [other].
+  ///
+  /// Example:
+  /// ```dart
+  /// enum Status { active, inactive }
+  ///
+  /// Status? status = Status.active;
+  /// status.isEqual(Status.active); // true
+  /// status.isEqual(Status.inactive); // false
+  /// ```
+  bool isEqual(Enum? other) => this == other;
 
   /// Checks if the nullable enum is in a list of values.
   bool isIn(List<T> values) => this != null && values.contains(this);

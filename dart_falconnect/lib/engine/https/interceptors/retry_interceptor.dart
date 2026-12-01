@@ -145,7 +145,11 @@ class RetryInterceptor extends Interceptor {
         handler.next(finalRetryError(current));
         return;
       }
-      config.onRetry?.call(current, attempt, delay);
+      try {
+        config.onRetry?.call(current, attempt, delay);
+      } on Object catch (error) {
+        _log('onRetry threw: $error');
+      }
       _log(
         'Retrying request $attempt after ${delay.inMilliseconds}ms: '
         '${original.method} ${original.uri}',

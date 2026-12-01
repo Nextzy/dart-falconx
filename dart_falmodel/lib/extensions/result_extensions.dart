@@ -28,8 +28,8 @@ Future<Result<T>> runCatching<T>(Future<Result<T>> Function() execute) async {
     return await execute();
   } on CommonException catch (e) {
     return Result.failure(e);
-  } on Object catch (e) {
-    return Result.failure(e.toException());
+  } on Object catch (e, st) {
+    return Result.failure(e.toException(stackTrace: st));
   }
 }
 
@@ -179,13 +179,18 @@ extension FalconStreamResultDataExtensions<DATA> on Stream<DATA> {
   Stream<Result<DATA>> toResult([
     CommonException Function(CommonException exception)? mapException,
   ]) {
-    return map(Result<DATA>.success)
-        .handleError((Object error, StackTrace stackTrace) {
+    return map(Result<DATA>.success).transform(
+      StreamTransformer<Result<DATA>, Result<DATA>>.fromHandlers(
+        handleError: (error, stackTrace, sink) {
           final exception = error.toException(stackTrace: stackTrace);
-          return Result<DATA>.failure(
-            mapException != null ? mapException(exception) : exception,
+          sink.add(
+            Result<DATA>.failure(
+              mapException != null ? mapException(exception) : exception,
+            ),
           );
-        });
+        },
+      ),
+    );
   }
 }
 
@@ -205,12 +210,18 @@ extension FalconStreamResultExtensions<DATA> on Stream<Result<DATA>> {
         return mapped.mapException(mapException);
       }
       return mapped;
-    }).handleError((Object error, StackTrace stackTrace) {
-      final exception = error.toException(stackTrace: stackTrace);
-      return Result<R>.failure(
-        mapException != null ? mapException(exception) : exception,
-      );
-    });
+    }).transform(
+      StreamTransformer<Result<R>, Result<R>>.fromHandlers(
+        handleError: (error, stackTrace, sink) {
+          final exception = error.toException(stackTrace: stackTrace);
+          sink.add(
+            Result<R>.failure(
+              mapException != null ? mapException(exception) : exception,
+            ),
+          );
+        },
+      ),
+    );
   }
 
   /// Chains Result operations (flatMap).
@@ -310,8 +321,13 @@ extension FalconStreamResultExtensions<DATA> on Stream<Result<DATA>> {
   /// Partitions the stream into successes and failures.
   ///
   /// Returns a record with two streams: (successes, failures).
+  ///
+  /// Listen to both streams before the source emits; the source subscription
+  /// is cancelled once both streams have no listener.
   (Stream<DATA>, Stream<CommonException>) partition() {
-    final broadcast = asBroadcastStream();
+    final broadcast = asBroadcastStream(
+      onCancel: (subscription) => subscription.cancel(),
+    );
     return (broadcast.successOnly(), broadcast.failureOnly());
   }
 

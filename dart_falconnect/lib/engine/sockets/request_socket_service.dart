@@ -1,18 +1,23 @@
 import 'package:dart_falconnect/src/src.dart';
 
-/// Contract for a WebSocket channel that supports request/response streaming.
+/// Contract for a WebSocket client that supports request/response streaming.
 ///
 /// Implementations manage connection lifecycle, outbound requests, and
 /// typed inbound response streams.
 abstract class RequestSocketService {
-  /// Opens a new WebSocket channel, replacing any existing one.
-  void createChannel();
+  /// Opens the connection, completing once it is up.
+  ///
+  /// Throws a `SocketClientException` when every attempt failed, and a
+  /// [StateError] after [close].
+  Future<void> connect();
 
-  /// Sends [body] as a text frame over the current WebSocket channel.
-  void request(String body);
+  /// Sends [body] as a text frame, connecting first when no connection is up.
+  ///
+  /// Throws a [StateError] after [close].
+  Future<void> request(String body);
 
-  /// Closes the active WebSocket channel and cancels stream subscriptions.
-  Future<void> closeChannel();
+  /// Closes the connection for good and clears the last request data.
+  Future<void> close();
 
   /// Returns a typed stream of responses matching [filter], converted by
   /// [converter].

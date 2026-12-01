@@ -21,7 +21,12 @@ void main() {
     expect(cache.maxStale, isNull);
     expect(cache.maxSize, 50 * 1024 * 1024);
     expect(cache.store, isNull);
-    expect(cache.keyHeaders, {'authorization', 'accept', 'accept-language'});
+    expect(cache.keyHeaders, {
+      'authorization',
+      'accept',
+      'accept-language',
+      'cookie',
+    });
     expect(cache.hitCacheOnNetworkFailure, isFalse);
     expect(cache.hitCacheOnErrorCodes, isEmpty);
 

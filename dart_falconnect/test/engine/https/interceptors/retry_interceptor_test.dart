@@ -279,6 +279,41 @@ void main() {
     });
   });
 
+  test('a throwing onRetry keeps the 503 and still retries', () {
+    fakeAsync((async) {
+      final adapter = ScriptedAdapter([reply(503), reply(200)]);
+      final diagnostics = <String>[];
+      final dio = Dio(BaseOptions(baseUrl: 'https://a.test'))
+        ..httpClientAdapter = adapter
+        ..transformer = FoldingTransformer();
+      dio.interceptors.add(
+        RetryInterceptor(
+          config: RetryConfig(
+            delay: const Duration(milliseconds: 1),
+            onRetry: (_, _, _) => throw StateError('metrics sink down'),
+          ),
+          dio: dio,
+          logPrint: diagnostics.add,
+        ),
+      );
+      Object? outcome;
+      unawaited(
+        dio
+            .get<dynamic>('/x')
+            .then(
+              (response) => outcome = response,
+              onError: (Object error) => outcome = error,
+            ),
+      );
+
+      async.elapse(const Duration(seconds: 5));
+
+      expect(adapter.requests, hasLength(2));
+      expect((outcome! as Response<dynamic>).statusCode, 200);
+      expect(diagnostics.join('\n'), contains('onRetry threw'));
+    });
+  });
+
   test('a local 429 is not retried and calls no onRetry', () {
     fakeAsync((async) {
       // No retry-after, so only the isLocalRateLimit guard can stop the

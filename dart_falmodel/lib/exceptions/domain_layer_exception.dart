@@ -22,7 +22,7 @@ class DomainLayerException extends CommonException {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => DomainLayerException(
     type: type ?? this.type,

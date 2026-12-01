@@ -413,6 +413,33 @@ void main() {
       expect(line['falconx.request.body.truncated'], isTrue);
     });
 
+    test('a 1 MB body logs at most maxBodyBytes bytes', () {
+      final line = _run(
+        [reply(200)],
+        (lines) => _log(lines, requestBody: true, maxBodyBytes: 64),
+        method: 'POST',
+        data: 'สวัสดี' * 100000,
+      ).single;
+
+      final body = line['falconx.request.body']! as String;
+      expect(utf8.encode(body).length, lessThanOrEqualTo(64));
+      expect(line['falconx.request.body.truncated'], isTrue);
+    });
+
+    test('a long list body is cut and flagged', () {
+      final line = _run(
+        [reply(200)],
+        (lines) => _log(lines, requestBody: true, maxBodyBytes: 64),
+        method: 'POST',
+        data: List.generate(200000, (i) => 'item$i'),
+      ).single;
+
+      final body = line['falconx.request.body']! as String;
+      expect(body, startsWith('["item0","item1"'));
+      expect(utf8.encode(body).length, lessThanOrEqualTo(64));
+      expect(line['falconx.request.body.truncated'], isTrue);
+    });
+
     test('a body jsonEncode rejects falls back to toString()', () {
       final line = _run(
         [reply(200)],

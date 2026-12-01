@@ -44,10 +44,23 @@ List<String> logHeader(String name, Object? value, Set<String> redactHeaders) =>
     ? const [redactedValue]
     : headerValues(value);
 
+/// Line the pretty log prints after a body it cut at `maxBodyBytes`.
+const String truncatedMarker = '[truncated]';
+
 /// Cuts [text] to at most [maxBytes] UTF-8 bytes at the last whole
 /// character, and reports whether anything was cut.
+///
+/// Encodes at most `maxBytes + 1` code units: UTF-8 spends at least one
+/// byte on each, so the rest never fits.
 ({String text, bool truncated}) truncateUtf8(String text, int maxBytes) {
-  final bytes = utf8.encode(text);
+  // UTF-8 spends at most three bytes on a code unit.
+  if (text.length <= maxBytes ~/ 3) {
+    return (text: text, truncated: false);
+  }
+  final head = text.length <= maxBytes + 1
+      ? text
+      : text.substring(0, maxBytes + 1);
+  final bytes = utf8.encode(head);
   if (bytes.length <= maxBytes) {
     return (text: text, truncated: false);
   }
@@ -57,6 +70,55 @@ List<String> logHeader(String name, Object? value, Set<String> redactHeaders) =>
     end--;
   }
   return (text: utf8.decode(bytes.sublist(0, end)), truncated: true);
+}
+
+/// Encodes [data] as JSON, indented by [indent] when given, and stops once
+/// the text passes [maxLength] code units, so a huge body costs no more
+/// than its head.
+///
+/// The result is longer than [maxLength] exactly when the JSON is. Throws
+/// what `jsonEncode` throws for a value with no JSON form.
+String encodeJsonHead(Object? data, int maxLength, {String? indent}) {
+  final head = StringBuffer();
+  try {
+    JsonEncoder.withIndent(indent)
+        .startChunkedConversion(_HeadSink(head, maxLength))
+      ..add(data)
+      ..close();
+  } on Object catch (error) {
+    // The encoder wraps the sink's stop once for each toJson call running.
+    Object? cause = error;
+    while (cause is JsonUnsupportedObjectError) {
+      cause = cause.cause;
+    }
+    if (cause is! _HeadFull) rethrow;
+  }
+  return head.toString();
+}
+
+class _HeadFull implements Exception {
+  const new();
+}
+
+class _HeadSink implements Sink<String> {
+  new(this._head, this._maxLength);
+
+  final StringBuffer _head;
+  final int _maxLength;
+
+  @override
+  void add(String chunk) {
+    final room = _maxLength + 1 - _head.length;
+    if (chunk.length < room) {
+      _head.write(chunk);
+      return;
+    }
+    _head.write(chunk.substring(0, room));
+    throw const _HeadFull();
+  }
+
+  @override
+  void close() {}
 }
 
 String _redactQuery(String query, Set<String> names) => query

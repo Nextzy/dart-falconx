@@ -572,6 +572,93 @@ void main() {
     });
   });
 
+  group('response cap', () {
+    const cap = 1000000;
+    late HttpServer origin;
+
+    /// Serves [body] once, as gzip when [gzipped], with [status], and
+    /// fetches it from a client capped at [limit].
+    Future<Response<List<int>>> fetchBody(
+      List<int> body, {
+      int? limit,
+      bool gzipped = false,
+      int status = 200,
+    }) async {
+      origin = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+      addTearDown(() => origin.close(force: true));
+      origin.listen((request) async {
+        request.response.statusCode = status;
+        if (gzipped) request.response.headers.set('content-encoding', 'gzip');
+        request.response.add(body);
+        await request.response.close();
+      });
+      final client = _Client(
+        HttpClientConfig(ioAdapter: IoAdapterConfig(maxResponseBytes: limit)),
+      );
+      addTearDown(client.dispose);
+      return client.dio.get<List<int>>(
+        'http://127.0.0.1:${origin.port}/',
+        options: Options(responseType: ResponseType.bytes),
+      );
+    }
+
+    final tooLarge = throwsA(
+      isA<DioException>()
+          .having((e) => e.type, 'type', DioExceptionType.badResponse)
+          .having(
+            (e) => e.error,
+            'error',
+            isA<ResponseTooLargeException>().having(
+              (e) => e.limit,
+              'limit',
+              cap,
+            ),
+          ),
+    );
+
+    test('a body over the cap fails with badResponse', () async {
+      await expectLater(
+        fetchBody(List.filled(2000000, 0), limit: cap),
+        tooLarge,
+      );
+
+      // The cancelled subscription destroys the socket, so the origin
+      // sees its connection close.
+      for (var i = 0; i < 50 && origin.connectionsInfo().total > 0; i++) {
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+      }
+      expect(origin.connectionsInfo().total, 0);
+    });
+
+    test('a 500 body over the cap keeps ResponseTooLargeException', () {
+      expect(
+        fetchBody(List.filled(2000000, 0), limit: cap, status: 500),
+        tooLarge,
+      );
+    });
+
+    test('a gzip bomb is counted after decompression', () {
+      final bomb = gzip.encode(List.filled(10 * 1000 * 1000, 0));
+      expect(bomb.length, lessThan(20 * 1024));
+
+      expect(fetchBody(bomb, limit: cap, gzipped: true), tooLarge);
+    });
+
+    test('a body at the cap passes', () async {
+      final response = await fetchBody(List.filled(cap, 0), limit: cap);
+
+      expect(response.statusCode, 200);
+      expect(response.data, hasLength(cap));
+    });
+
+    test('a null cap keeps every size', () async {
+      final response = await fetchBody(List.filled(2000000, 0));
+
+      expect(response.statusCode, 200);
+      expect(response.data, hasLength(2000000));
+    });
+  });
+
   group('diagnostics', () {
     test('warn when the connection limit is below a concurrency limit', () {
       const config = HttpClientConfig(

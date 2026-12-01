@@ -3,6 +3,50 @@ import 'package:test/test.dart';
 
 void main() {
   group('FalconDynamicTypeCastExtension', () {
+    group('non-finite and out-of-range doubles', () {
+      test('asIntOrNull returns null instead of throwing or clamping', () {
+        expect((double.nan as Object?).asIntOrNull, isNull);
+        expect((double.infinity as Object?).asIntOrNull, isNull);
+        expect((1e20 as Object?).asIntOrNull, isNull);
+      });
+
+      test('asIntOrNull accepts exactly -2^63', () {
+        const minInt64 = -9223372036854775808.0;
+        expect((minInt64 as Object?).asIntOrNull, minInt64.toInt());
+      });
+
+      test('asIntOr returns the default', () {
+        expect((double.infinity as Object?).asIntOr(0), 0);
+        expect((double.nan as Object?).asIntOr(7), 7);
+      });
+
+      test('asInt throws FormatException', () {
+        expect(() => (double.nan as Object?).asInt, throwsFormatException);
+      });
+
+      test('BigInt beyond the int range is not clamped', () {
+        final huge = BigInt.parse('99999999999999999999999');
+        expect((huge as Object?).asIntOrNull, isNull);
+      });
+    });
+
+    group('maps with non-String keys', () {
+      test('asMapOrNull returns null', () {
+        expect((<int, String>{1: 'a'} as Object?).asMapOrNull, isNull);
+      });
+
+      test('asMapOr returns the default', () {
+        expect((<int, String>{1: 'a'} as Object?).asMapOr({'k': 1}), {'k': 1});
+      });
+
+      test('asMap throws FormatException', () {
+        expect(
+          () => (<int, String>{1: 'a'} as Object?).asMap,
+          throwsFormatException,
+        );
+      });
+    });
+
     // ── asString ──────────────────────────────────────────
 
     group('asString', () {

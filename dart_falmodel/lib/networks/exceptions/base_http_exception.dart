@@ -19,6 +19,8 @@ abstract class BaseHttpException extends NetworkException {
     super.requestOptions,
     super.stackTrace,
     super.errors,
+    super.data,
+    super.originalException,
   });
 
   /// Returns the HTTP status category (e.g., 4XX, 5XX).

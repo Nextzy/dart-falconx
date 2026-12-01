@@ -80,8 +80,7 @@ class Result<T> extends Equatable {
   T? get valueOrNull => _isSuccess ? _value : null;
 
   /// Gets the value or the provided default if failed.
-  T valueOr(T defaultValue) =>
-      _isSuccess ? _value ?? defaultValue : defaultValue;
+  T valueOr(T defaultValue) => _isSuccess ? _value as T : defaultValue;
 
   /// Gets the exception if failed, throws if successful.
   CommonException get exception {
@@ -103,7 +102,7 @@ class Result<T> extends Equatable {
         // Need to catch all errors from user-provided transform
         // ignore: avoid_catches_without_on_clauses
       } catch (error, stackTrace) {
-        return Result.failure(exception.toException(stackTrace: stackTrace));
+        return Result.failure(error.toException(stackTrace: stackTrace));
       }
     }
     return Result.failure(_exception!);
@@ -153,7 +152,7 @@ class Result<T> extends Equatable {
         // Need to catch all errors from user-provided transform
         // ignore: avoid_catches_without_on_clauses
       } catch (error, stackTrace) {
-        return Result.failure(exception.toException(stackTrace: stackTrace));
+        return Result.failure(error.toException(stackTrace: stackTrace));
       }
     }
     return Result.failure(_exception!);
@@ -167,7 +166,7 @@ class Result<T> extends Equatable {
         // Need to catch all errors from user-provided transform
         // ignore: avoid_catches_without_on_clauses
       } catch (error, stackTrace) {
-        return Result.failure(exception.toException(stackTrace: stackTrace));
+        return Result.failure(error.toException(stackTrace: stackTrace));
       }
     }
     return this;
@@ -183,7 +182,7 @@ class Result<T> extends Equatable {
         // Need to catch all errors from user-provided transform
         // ignore: avoid_catches_without_on_clauses
       } catch (error, stackTrace) {
-        return Result.failure(exception.toException(stackTrace: stackTrace));
+        return Result.failure(error.toException(stackTrace: stackTrace));
       }
     }
     return this;

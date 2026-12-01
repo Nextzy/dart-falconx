@@ -115,21 +115,11 @@ extension FalconObjectExceptionExtensions on Object? {
         userMessage ??
         (detectedType is DefaultErrorType ? detectedType.defaultMessage : null);
 
-    if (exception is Exception) {
-      return CommonException(
-        type: detectedType,
-        userMessage: resolveUserMessage,
-        developerMessage: developerMessage ?? toString(),
-        originalException: exception,
-        stackTrace: trace,
-      );
-    }
-
     return CommonException(
       type: detectedType,
       userMessage: resolveUserMessage,
       developerMessage: developerMessage ?? toString(),
-      originalException: null,
+      originalException: exception,
       stackTrace: trace,
     );
   }
@@ -148,6 +138,7 @@ extension FalconObjectExceptionExtensions on Object? {
     if (exception is CertificateException) return ConnectivityErrorType.tls;
     if (exception is TlsException) return ConnectivityErrorType.tls;
     if (exception is HttpException) return ConnectivityErrorType.http;
+    if (exception is WebSocketException) return ConnectivityErrorType.socket;
 
     // ─── Storage (specific) ───
     if (exception is PathNotFoundException) return StorageErrorType.fileSystem;
@@ -176,13 +167,16 @@ extension FalconObjectExceptionExtensions on Object? {
     if (exception is AsyncError) return AsyncErrorType.stream;
 
     // ─── Parent class fallback ───
-    if (exception is IOException) return StorageErrorType.storage;
+    if (exception is IOException) return SystemErrorType.unknown;
     if (exception is Error) return SystemErrorType.unexpected;
 
     return SystemErrorType.unknown;
   }
 
   ///========================= PRIVATE METHOD =========================///
+  String? _describe(Object? value) =>
+      value is Iterable ? value.join(', ') : value?.toString();
+
   NetworkException _getExceptionFromDioException(
     DioException? exception, {
     String? userMessage,
@@ -190,21 +184,23 @@ extension FalconObjectExceptionExtensions on Object? {
     StackTrace? stackTrace,
   }) {
     final resolveStatusCode = exception?.response?.statusCode ?? 0;
-    String? resolveUserMessage;
-    String? resolveDeveloperMessage;
+    var resolveUserMessage = userMessage;
+    var resolveDeveloperMessage = developerMessage;
     final responseData = exception?.response?.data;
     if (responseData is String) {
-      resolveUserMessage = responseData;
+      resolveDeveloperMessage ??= responseData;
     } else if (responseData is Map) {
-      resolveUserMessage = userMessage ?? responseData['message'] as String?;
-      resolveDeveloperMessage =
-          developerMessage ??
-          responseData['developerMessage'] as String? ??
+      final message = responseData['message'];
+      if (message is String) resolveUserMessage ??= message;
+      resolveDeveloperMessage ??=
+          _describe(responseData['developerMessage']) ??
+          (message is String ? null : _describe(message)) ??
           exception?.response?.statusMessage;
     }
     final resolveStackTrace =
         stackTrace ?? exception.stackTrace ?? StackTrace.current;
 
+    final resolveCause = exception?.error ?? exception;
     final errorType = NetworkErrorType.fromStatusCode(resolveStatusCode);
 
     return switch (resolveStatusCode) {
@@ -214,6 +210,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       401 => NetworkAuthenticationException(
         userMessage: resolveUserMessage ?? 'Please log in to continue.',
@@ -221,6 +218,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       402 => NetworkPaymentRequiredException(
         userMessage: resolveUserMessage ?? 'Payment required.',
@@ -228,6 +226,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       403 => NetworkForbiddenException(
         userMessage:
@@ -237,6 +236,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       404 => NetworkNotFoundException(
         userMessage:
@@ -245,6 +245,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       405 => MethodNotAllowedException(
         userMessage: resolveUserMessage ?? 'This operation is not allowed.',
@@ -252,6 +253,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       406 => NetworkNotAcceptableException(
         userMessage: resolveUserMessage ?? 'Not acceptable.',
@@ -259,6 +261,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       407 => NetworkProxyAuthRequiredException(
         userMessage: resolveUserMessage ?? 'Proxy authentication required.',
@@ -266,6 +269,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       408 => NetworkTimeoutException(
         userMessage:
@@ -274,6 +278,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       409 => NetworkConflictException(
         userMessage:
@@ -282,6 +287,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       410 => NetworkGoneException(
         userMessage:
@@ -291,6 +297,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       411 => NetworkLengthRequiredException(
         userMessage: resolveUserMessage ?? 'Content length required.',
@@ -298,6 +305,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       412 => NetworkPreconditionFailedException(
         userMessage: resolveUserMessage ?? 'Precondition failed.',
@@ -305,6 +313,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       413 => NetworkContentTooLargeException(
         userMessage: resolveUserMessage ?? 'Content too large.',
@@ -312,6 +321,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       414 => NetworkUriTooLongException(
         userMessage: resolveUserMessage ?? 'URI too long.',
@@ -319,6 +329,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       415 => NetworkUnsupportedMediaTypeException(
         userMessage: resolveUserMessage ?? 'Unsupported media type.',
@@ -326,6 +337,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       416 => NetworkRangeNotSatisfiableException(
         userMessage: resolveUserMessage ?? 'Range not satisfiable.',
@@ -333,6 +345,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       417 => NetworkExpectationFailedException(
         userMessage: resolveUserMessage ?? 'Expectation failed.',
@@ -340,6 +353,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       421 => NetworkMisdirectedRequestException(
         userMessage: resolveUserMessage ?? 'Misdirected request.',
@@ -347,6 +361,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       422 => NetworkInvalidException(
         userMessage:
@@ -355,6 +370,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       423 => NetworkLockedException(
         userMessage: resolveUserMessage ?? 'Resource is locked.',
@@ -362,6 +378,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       424 => NetworkFailedDependencyException(
         userMessage: resolveUserMessage ?? 'Failed dependency.',
@@ -369,6 +386,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       425 => NetworkTooEarlyException(
         userMessage: resolveUserMessage ?? 'Too early.',
@@ -376,6 +394,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       426 => NetworkUpgradeRequiredException(
         userMessage: resolveUserMessage ?? 'Upgrade required.',
@@ -383,6 +402,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       428 => NetworkPreconditionRequiredException(
         userMessage: resolveUserMessage ?? 'Precondition required.',
@@ -390,6 +410,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       429 => NetworkLimitExceededException(
         userMessage: resolveUserMessage ?? 'Limit exceeded. Please try again.',
@@ -397,6 +418,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       431 => NetworkHeaderFieldsTooLargeException(
         userMessage: resolveUserMessage ?? 'Request header fields too large.',
@@ -404,6 +426,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       451 => NetworkUnavailableForLegalException(
         userMessage: resolveUserMessage ?? 'Unavailable for legal reasons.',
@@ -411,6 +434,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       >= 400 && < 500 => NetworkClientException(
         statusCode: resolveStatusCode,
@@ -420,6 +444,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       500 => NetworkInternalServerException(
         userMessage: resolveUserMessage ?? 'Sorry. Please try again later.',
@@ -427,6 +452,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       501 => NetworkNotImplementException(
         userMessage:
@@ -435,6 +461,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       502 => NetworkBadGatewayException(
         userMessage: resolveUserMessage ?? 'Sorry. Please try again later.',
@@ -442,6 +469,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       503 => ServiceUnavailableException(
         userMessage:
@@ -450,6 +478,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       504 => NetworkGatewayTimeoutException(
         userMessage:
@@ -458,6 +487,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       505 => NetworkHttpVersionNotSupportedException(
         userMessage: resolveUserMessage ?? 'HTTP version not supported.',
@@ -465,6 +495,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       506 => NetworkVariantAlsoNegotiatesException(
         userMessage: resolveUserMessage ?? 'Variant also negotiates.',
@@ -472,6 +503,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       507 => NetworkInsufficientStorageException(
         userMessage: resolveUserMessage ?? 'Insufficient storage.',
@@ -479,6 +511,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       508 => NetworkLoopDetectedException(
         userMessage: resolveUserMessage ?? 'Loop detected.',
@@ -486,6 +519,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       510 => NetworkNotExtendedException(
         userMessage: resolveUserMessage ?? 'Not extended.',
@@ -493,6 +527,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       511 => NetworkAuthRequiredException(
         userMessage: resolveUserMessage ?? 'Network authentication required.',
@@ -500,6 +535,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       >= 500 && < 600 => NetworkServerException(
         statusCode: resolveStatusCode,
@@ -509,6 +545,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
       _ => NetworkException(
         statusCode: resolveStatusCode,
@@ -519,6 +556,7 @@ extension FalconObjectExceptionExtensions on Object? {
         requestOptions: exception?.requestOptions,
         response: exception?.response,
         stackTrace: resolveStackTrace,
+        originalException: resolveCause,
       ),
     };
   }

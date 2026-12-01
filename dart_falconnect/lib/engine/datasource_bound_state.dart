@@ -318,7 +318,10 @@ class DatasourceBoundState<T, ResponseType> {
     Future<DsType> loadDbData() async {
       try {
         return await loadFromDbFuture!.call();
-      } on Exception catch (exception, stackTrace) {
+        // Catches all exceptions including non-Exception types
+        // from external code.
+        // ignore: avoid_catches_without_on_clauses
+      } catch (exception, stackTrace) {
         if (log) {
           // Intentional debug logging for datasource operations.
           // ignore: avoid_print

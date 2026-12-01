@@ -12,15 +12,15 @@ _JsonRpcRequest _$JsonRpcRequestFromJson(Map<String, dynamic> json) =>
         jsonrpc: $checkedConvert('jsonrpc', (v) => v as String),
         method: $checkedConvert('method', (v) => v as String),
         params: $checkedConvert('params', (v) => v as Map<String, dynamic>?),
-        id: $checkedConvert('id', (v) => (v as num?)?.toInt()),
+        id: $checkedConvert('id', (v) => jsonRpcIdFromJson(v)),
       );
       return val;
     });
 
 Map<String, dynamic> _$JsonRpcRequestToJson(_JsonRpcRequest instance) =>
     <String, dynamic>{
-      'jsonrpc': instance.jsonrpc,
       'id': instance.id,
+      'jsonrpc': instance.jsonrpc,
       'method': instance.method,
       'params': instance.params,
     };

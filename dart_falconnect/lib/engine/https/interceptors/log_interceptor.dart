@@ -8,7 +8,8 @@ import 'package:dart_falconnect/src/src.dart';
 /// own interceptors, so it sees what they changed. Every response and
 /// error prints its status and duration. The URL, request headers, and
 /// response headers print redacted: see [redactHeaders] and
-/// [redactQueryParameters].
+/// [redactQueryParameters]. Form fields print as names only. A printer that
+/// throws is ignored, so logging never fails a request.
 class HttpLogInterceptor extends Interceptor {
   /// Creates an [HttpLogInterceptor].
   ///
@@ -23,11 +24,20 @@ class HttpLogInterceptor extends Interceptor {
     this.requestBody = true,
     this.responseHeader = false,
     this.responseBody = true,
+    this.maxBodyBytes = 4096,
     this.error = true,
     this.redactHeaders = defaultRedactedHeaders,
     this.redactQueryParameters = defaultRedactedQueryParameters,
     this.logPrint = _logPrintLong,
-  });
+  }) {
+    if (maxBodyBytes < 0) {
+      throw ArgumentError.value(
+        maxBodyBytes,
+        'maxBodyBytes',
+        'must not be negative',
+      );
+    }
+  }
 
   final AnsiPen _title = AnsiPen()..white(bold: true);
   final AnsiPen _error = AnsiPen()..red(bold: true);
@@ -50,6 +60,9 @@ class HttpLogInterceptor extends Interceptor {
 
   /// Print [Response.headers]
   bool responseHeader;
+
+  /// Most UTF-8 bytes of a printed body; a longer body is cut and marked.
+  final int maxBodyBytes;
 
   /// Print error message
   bool error;
@@ -79,66 +92,54 @@ class HttpLogInterceptor extends Interceptor {
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
     // A new map: extra may be const.
     options.extra = {...options.extra, logStartKey: clock.now()};
-    if (enabled) {
-      final id = options.requestId;
-      logPrint(_title(id == null ? '*** Request ***' : '*** Request $id ***'));
-      _printKV('URL', _url(options.uri));
+    _safely(() {
+      if (enabled) {
+        final id = options.requestId;
+        logPrint(
+          _title(id == null ? '*** Request ***' : '*** Request $id ***'),
+        );
+        _printKV('URL', _url(options.uri));
 
-      if (request) {
-        _printKV('method', _title(options.method));
-        _printKV('responseType', options.responseType.toString());
-        _printKV('followRedirects', options.followRedirects);
-        _printKV('connectTimeout', options.connectTimeout);
-        _printKV('sendTimeout', options.sendTimeout);
-        _printKV('receiveTimeout', options.receiveTimeout);
-        _printKV(
-          'receiveDataWhenStatusError',
-          options.receiveDataWhenStatusError,
-        );
-        // The start stamp is this log's own bookkeeping, not the app's.
-        _printKV('extra', {...options.extra}..remove(logStartKey));
-      }
-      if (requestHeader) {
-        logPrint('headers:');
-        options.headers.forEach(
-          (key, v) => _printKV(
-            ' $key',
-            _title(
-              matchesName(key, redactHeaders)
-                  ? redactedValue
-                  : v?.toString() ?? '',
+        if (request) {
+          _printKV('method', _title(options.method));
+          _printKV('responseType', options.responseType.toString());
+          _printKV('followRedirects', options.followRedirects);
+          _printKV('connectTimeout', options.connectTimeout);
+          _printKV('sendTimeout', options.sendTimeout);
+          _printKV('receiveTimeout', options.receiveTimeout);
+          _printKV(
+            'receiveDataWhenStatusError',
+            options.receiveDataWhenStatusError,
+          );
+          // The start stamp is this log's own bookkeeping, not the app's.
+          _printKV('extra', {...options.extra}..remove(logStartKey));
+        }
+        if (requestHeader) {
+          logPrint('headers:');
+          options.headers.forEach(
+            (key, v) => _printKV(
+              ' $key',
+              _title(
+                matchesName(key, redactHeaders)
+                    ? redactedValue
+                    : v?.toString() ?? '',
+              ),
             ),
-          ),
-        );
-      }
-      if (requestBody) {
-        final data = options.data;
-        try {
-          const encoder = JsonEncoder.withIndent('  ');
-          String prettyPrint;
+          );
+        }
+        if (requestBody) {
+          final data = options.data;
           if (data is FormData) {
             logPrint(_json('Form Data:'));
-            final newList = data.fields.map((e) => {e.key: e.value}).toList()
-              ..addAll(
-                data.files
-                    .map((e) => {e.key: _getMultipartFileString(e.value)})
-                    .toList(),
-              );
-            prettyPrint = encoder.convert(newList);
+            _printBody(_formSummary(data));
           } else {
             logPrint(_json('Body Data:'));
-            prettyPrint = encoder.convert(data);
+            _printBody(data);
           }
-          _printAll(_json(prettyPrint));
-          // Data may not be JSON-encodable.
-          // ignore: avoid_catches_without_on_clauses
-        } catch (e) {
-          _printAll(_json(data?.toString() ?? ''));
         }
+        logPrint('');
       }
-      logPrint('');
-    }
-
+    });
     handler.next(options);
   }
 
@@ -147,31 +148,35 @@ class HttpLogInterceptor extends Interceptor {
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
   ) {
-    if (enabled) {
-      logPrint(_title('*** Response ***'));
-      _printResponse(response);
-    }
+    _safely(() {
+      if (enabled) {
+        logPrint(_title('*** Response ***'));
+        _printResponse(response);
+      }
+    });
     handler.next(response);
   }
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
-    if (enabled) {
-      if (error) {
-        logPrint(_error('*** DioError ***:'));
-        final uri = err.requestOptions.uri;
-        logPrint('URL: ${_url(uri)}');
-        // An inner error such as dart:io's HttpException prints the raw URI.
-        logPrint('$err'.replaceAll('$uri', _url(uri)));
-        final response = err.response;
-        if (response != null) {
-          _printResponse(response);
-        } else {
-          _printKV('duration', _duration(err.requestOptions));
-          logPrint('');
+    _safely(() {
+      if (enabled) {
+        if (error) {
+          logPrint(_error('*** DioError ***:'));
+          final uri = err.requestOptions.uri;
+          logPrint('URL: ${_url(uri)}');
+          // An inner error such as dart:io's HttpException prints the raw URI.
+          logPrint('$err'.replaceAll('$uri', _url(uri)));
+          final response = err.response;
+          if (response != null) {
+            _printResponse(response);
+          } else {
+            _printKV('duration', _duration(err.requestOptions));
+            logPrint('');
+          }
         }
       }
-    }
+    });
 
     handler.next(err);
   }
@@ -196,19 +201,42 @@ class HttpLogInterceptor extends Interceptor {
       }
       if (responseBody) {
         logPrint(_json('Response Text:'));
-        try {
-          const encoder = JsonEncoder.withIndent('  ');
-          final prettyPrint = encoder.convert(response.data);
-          _printAll(_json(prettyPrint));
-          // Response data may not be JSON-encodable.
-          // ignore: avoid_catches_without_on_clauses
-        } catch (e) {
-          _printAll(response.data.toString());
-        }
+        _printBody(response.data);
       }
       logPrint('');
     }
   }
+
+  /// Runs [print], ignoring a throw, so a broken printer never fails a
+  /// request.
+  void _safely(void Function() print) {
+    try {
+      print();
+    } on Object {
+      // A broken log sink must not turn a finished request into a failure.
+    }
+  }
+
+  /// Prints [data] as indented JSON, else as text, cut at [maxBodyBytes].
+  void _printBody(Object? data) {
+    String text;
+    try {
+      text = encodeJsonHead(data, maxBodyBytes, indent: '  ');
+      // A body may have no JSON form.
+    } on Object {
+      text = data?.toString() ?? '';
+    }
+    final cut = truncateUtf8(text, maxBodyBytes);
+    _printAll(_json(cut.text));
+    if (cut.truncated) logPrint(truncatedMarker);
+  }
+
+  /// The form with its field names only, and a line per file.
+  List<Map<String, String>> _formSummary(FormData form) => [
+    for (final field in form.fields) {field.key: redactedValue},
+    for (final file in form.files)
+      {file.key: _getMultipartFileString(file.value)},
+  ];
 
   String _url(Uri uri) => redactUrl(uri, redactQueryParameters);
 

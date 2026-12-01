@@ -1,4 +1,6 @@
 import 'package:dart_falconnect/dart_falconnect.dart';
+import 'package:dart_falconnect/src/engine/https/interceptors/log_redaction.dart'
+    show truncatedMarker;
 import 'package:dart_falmodel/dart_falmodel.dart';
 import 'package:test/test.dart';
 
@@ -129,6 +131,66 @@ void main() {
       expect(spy.useToken, [true, false, true]);
     });
 
+    test('isUseToken falls back to Options.useToken, then to true', () async {
+      final spy = _TokenSpy();
+      final client = _Client(ScriptedAdapter([reply(200)]))
+        ..addInterceptors([spy]);
+
+      await client.get(
+        '/a',
+        options: Options()..useToken = false,
+        converter: _echo,
+      );
+      await client.get(
+        '/b',
+        options: Options()..useToken = false,
+        isUseToken: true,
+        converter: _echo,
+      );
+      await client.get('/c', converter: _echo);
+
+      expect(spy.useToken, [false, true, true]);
+    });
+
+    test('configure throws for auth with a hostless baseUrl and no '
+        'allowedHosts, and keeps the configuration', () {
+      final client = _Client(ScriptedAdapter([reply(200)]));
+      AuthConfig auth({Set<String>? allowedHosts}) => AuthConfig(
+        accessToken: () => 't',
+        refresh: () async => true,
+        allowedHosts: allowedHosts,
+      );
+
+      for (final baseUrl in ['', '/api', 'api.example.com']) {
+        expect(
+          () => client.configure(
+            HttpClientConfig(baseUrl: baseUrl, auth: auth()),
+          ),
+          throwsArgumentError,
+          reason: 'baseUrl: "$baseUrl"',
+        );
+      }
+      expect(client.baseUrl, 'https://a.test');
+      for (final hosts in [
+        {'https://a.test'},
+        <String>{},
+      ]) {
+        expect(
+          () => client.configure(
+            HttpClientConfig(auth: auth(allowedHosts: hosts)),
+          ),
+          throwsArgumentError,
+          reason: 'allowedHosts: $hosts',
+        );
+      }
+      expect(
+        () => client.configure(
+          HttpClientConfig(auth: auth(allowedHosts: {'a.test'})),
+        ),
+        returnsNormally,
+      );
+    });
+
     test('the caller options are not changed', () async {
       final client = _Client(ScriptedAdapter([reply(200)]));
       final options = Options(headers: {'X-A': '1'});
@@ -197,6 +259,123 @@ void main() {
       final response = await client.get('/a', converter: _echo);
 
       expect(response.data, {'result': 'plain'});
+    });
+  });
+
+  group('dispose', () {
+    Matcher disposedClient() => throwsA(
+      isA<DioException>().having((e) => e.error, 'error', isA<StateError>()),
+    );
+
+    test('a request after dispose is rejected, and the original adapter '
+        'is never called', () async {
+      final original = ScriptedAdapter([reply(200)]);
+      final client = _Client(original)
+        ..configure(
+          const HttpClientConfig(
+            baseUrl: 'https://a.test',
+            ioAdapter: IoAdapterConfig(),
+          ),
+        )
+        ..dispose();
+
+      await expectLater(client.get('/a', converter: _echo), disposedClient());
+
+      expect(original.requests, isEmpty);
+    });
+
+    test('a client with no adapter box is rejected too', () async {
+      final original = ScriptedAdapter([reply(200)]);
+      final client = _Client(original)..dispose();
+
+      await expectLater(client.get('/a', converter: _echo), disposedClient());
+
+      expect(original.requests, isEmpty);
+    });
+
+    test('configure without an adapter box after dispose restores the '
+        'original adapter', () async {
+      final original = ScriptedAdapter([reply(200)]);
+      final client = _Client(original)
+        ..configure(
+          const HttpClientConfig(
+            baseUrl: 'https://a.test',
+            ioAdapter: IoAdapterConfig(),
+          ),
+        )
+        ..dispose()
+        ..configure(const HttpClientConfig(baseUrl: 'https://a.test'));
+
+      await client.get('/a', converter: _echo);
+
+      expect(original.requests, hasLength(1));
+    });
+
+    test('configure with an adapter box after dispose builds a new '
+        'adapter', () async {
+      final original = ScriptedAdapter([reply(200)]);
+      const config = HttpClientConfig(
+        baseUrl: 'http://127.0.0.1:1',
+        ioAdapter: IoAdapterConfig(),
+      );
+      final client = _Client(original)
+        ..configure(config)
+        ..dispose()
+        ..configure(config);
+
+      final outcome = await client
+          .get('/a', converter: _echo)
+          .then<Object?>((response) => response, onError: (Object e) => e);
+
+      expect(
+        outcome,
+        isNot(
+          isA<DioException>().having(
+            (e) => e.error,
+            'error',
+            isA<StateError>(),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('log', () {
+    test('a throwing logPrint never fails a 200', () async {
+      final client = _Client(ScriptedAdapter([reply(200)]))
+        ..configure(
+          HttpClientConfig(
+            baseUrl: 'https://a.test',
+            log: LogConfig(logPrint: (line) => throw StateError('sink closed')),
+          ),
+        );
+
+      final response = await client.get('/a', converter: _echo);
+
+      expect(response.statusCode, 200);
+    });
+
+    test('the pretty log cuts a body at maxBodyBytes', () async {
+      final lines = <String>[];
+      final client =
+          _Client(ScriptedAdapter([_body('{"text":"${'z' * 5000}"}')]))
+            ..configure(
+              HttpClientConfig(
+                baseUrl: 'https://a.test',
+                log: LogConfig(
+                  maxBodyBytes: 64,
+                  diagnostics: false,
+                  logPrint: (line) => lines.add('$line'),
+                ),
+              ),
+            );
+
+      await client.get('/a', converter: _echo);
+
+      final printed = lines.join('\n');
+      expect(printed, contains('z' * 20));
+      expect(printed, isNot(contains('z' * 65)));
+      expect(lines, contains(truncatedMarker));
     });
   });
 }

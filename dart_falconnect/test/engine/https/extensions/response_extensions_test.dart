@@ -81,6 +81,22 @@ void main() {
       expect(response.id, 7);
     });
 
+    test('keeps a String request id', () async {
+      final options = RequestOptions(path: '/rpc', data: const {'id': 'a-1'});
+      final future = Future<JsonRpcResponse<_Result>>.error(
+        DioException(
+          requestOptions: options,
+          type: DioExceptionType.connectionError,
+        ),
+      );
+
+      final response = await future.catchWhenError(
+        (e, st) => const _Result('fallback'),
+      );
+
+      expect(response.id, 'a-1');
+    });
+
     test('rethrows when the fallback returns null', () {
       final future = Future<JsonRpcResponse<_Result>>.error(_withResponse());
 

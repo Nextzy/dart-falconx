@@ -1,5 +1,5 @@
 import 'package:dio_cache_interceptor/dio_cache_interceptor.dart'
-    show CachePolicy, CacheStore;
+    show CacheCipher, CachePolicy, CacheStore;
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 part 'generated/cache_config.freezed.dart';
@@ -29,9 +29,14 @@ abstract class CacheConfig with _$CacheConfig {
 
     /// Request headers that split one URL into separate entries, compared
     /// ignoring case. On a server that serves many users, keep
-    /// `authorization` here, or one user reads another's cached responses.
-    @Default({'authorization', 'accept', 'accept-language'})
+    /// `authorization` and `cookie` here, or one user reads another's cached
+    /// responses.
+    @Default({'authorization', 'accept', 'accept-language', 'cookie'})
     Set<String> keyHeaders,
+
+    /// Encrypts and decrypts entries as the store reads and writes them; null
+    /// stores them as they are. The cache only passes it on.
+    CacheCipher? cipher,
 
     /// Answers from the cache when a request fails without a response,
     /// after every retry.
