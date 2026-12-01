@@ -1,5 +1,15 @@
 import 'package:dart_faltool/src/src.dart';
 
+final _htmlEntity = RegExp('&(amp|lt|gt|quot|#39);');
+
+const _htmlEntities = {
+  'amp': '&',
+  'lt': '<',
+  'gt': '>',
+  'quot': '"',
+  '#39': "'",
+};
+
 /// Extension methods for String manipulation and validation.
 ///
 /// Provides comprehensive string utilities including conversions, validations,
@@ -191,11 +201,7 @@ extension FalconToolStringExtension on String {
   /// '&lt;div&gt;'.unescapeHtml(); // '<div>'
   /// ```
   String unescapeHtml() {
-    return replaceAll('&amp;', '&')
-        .replaceAll('&lt;', '<')
-        .replaceAll('&gt;', '>')
-        .replaceAll('&quot;', '"')
-        .replaceAll('&#39;', "'");
+    return replaceAllMapped(_htmlEntity, (match) => _htmlEntities[match[1]]!);
   }
 }
 

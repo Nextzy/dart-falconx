@@ -14,7 +14,7 @@ extension FalconToolListExtensions<V> on List<V> {
   /// final items = [1, null, 2, null, 3];
   /// final cleaned = items.removeNulls(); // [1, 2, 3]
   /// ```
-  List<V> removeNulls() => removeNullsFromList(this).cast<V>();
+  List<V> removeNulls() => where((element) => element != null).toList();
 
   /// Maps each element to a future and waits for all to complete.
   ///

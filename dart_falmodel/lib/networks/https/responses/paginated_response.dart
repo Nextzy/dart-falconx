@@ -99,7 +99,7 @@ class PaginatedResponse<T> extends BaseRequest {
   bool get isFirstPage => page == 1;
 
   /// Whether this is the last page.
-  bool get isLastPage => page == totalPages;
+  bool get isLastPage => page >= totalPages;
 
   /// The number of items on the current page.
   int get itemCount => items.length;

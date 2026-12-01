@@ -188,23 +188,11 @@ void main() {
     });
 
     group('isEqual', () {
-      test('should compare enum values correctly', () {
-        expect(
-          FalconEnumExtension(TestStatus.active).isEqual(TestStatus.active),
-          true,
-        );
-        expect(
-          FalconEnumExtension(TestStatus.active).isEqual(TestStatus.inactive),
-          false,
-        );
-        expect(FalconEnumExtension(TestStatus.active).isEqual(null), false);
-      });
-
-      test('should work across different enum types', () {
-        expect(
-          FalconEnumExtension(TestStatus.active).isEqual(TestPriority.low),
-          false,
-        );
+      test('resolves on a non-null enum without explicit application', () {
+        expect(TestStatus.active.isEqual(TestStatus.active), true);
+        expect(TestStatus.active.isEqual(TestStatus.inactive), false);
+        expect(TestStatus.active.isEqual(null), false);
+        expect(TestStatus.active.isEqual(TestPriority.low), false);
       });
     });
 

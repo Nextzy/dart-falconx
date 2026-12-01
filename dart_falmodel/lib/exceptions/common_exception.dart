@@ -286,7 +286,7 @@ class CommonException implements Exception {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => CommonException(
     type: type ?? this.type,

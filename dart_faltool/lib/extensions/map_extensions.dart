@@ -5,9 +5,9 @@ extension FalconToolMapJsonExtension on Map<String, dynamic> {
   /// Nested maps are merged recursively; null values in [patch] are skipped.
   /// Returns a new map — the original is not modified.
   Map<String, dynamic> deepMerge(Map<String, dynamic>? patch) {
-    if (patch == null) return this;
-
     final out = Map<String, dynamic>.of(this);
+    if (patch == null) return out;
+
     patch.forEach((key, value) {
       if (value == null) return;
       final existing = out[key];
@@ -41,6 +41,8 @@ extension FalconToolMapExtension<K, V> on Map<K, V> {
   /// final cleaned = data.removeNullOrEmptyString();
   /// // {'name': 'John', 'address': {'city': 'NYC'}}
   /// ```
+  ///
+  /// A nested map whose type arguments are narrower than `dynamic` stays as is.
   Map<K, V> removeNullOrEmptyString() => Map<K, V>.fromEntries(
     entries
         .where(
@@ -48,9 +50,7 @@ extension FalconToolMapExtension<K, V> on Map<K, V> {
               !_isNullOrEmptyString(entry.key) &&
               !_isNullOrEmptyString(entry.value),
         )
-        .map(
-          (entry) => MapEntry(entry.key, _removeNullsDeep(entry.value) as V),
-        ),
+        .map((entry) => MapEntry(entry.key, _cleanKeepingType(entry.value))),
   );
 
   /// Gets a value by key with a default if not found or null.
@@ -371,20 +371,37 @@ bool _isNullOrEmptyString(dynamic value) {
 dynamic _removeNullsDeep(dynamic value) {
   if (value is List) {
     return removeNullsFromList(value);
+  } else if (value is Map<String, dynamic>) {
+    return removeNullsFromMap<String, dynamic>(value);
   } else if (value is Map) {
     return removeNullsFromMap(value);
   }
   return value;
 }
 
-/// Removes nulls and empty strings from a list
-List<dynamic> removeNullsFromList(List<dynamic> list) {
-  if (list.isEmpty) return <dynamic>[];
+/// Cleans [value] deeply, or returns it unchanged when the cleaned copy is not
+/// a [T] (Dart cannot rebuild a nested collection with its type arguments).
+T _cleanKeepingType<T>(T value) {
+  final cleaned = _removeNullsDeep(value);
+  return cleaned is T ? cleaned : value;
+}
 
-  return list
-      .where((item) => !_isNullOrEmptyString(item))
-      .map(_removeNullsDeep)
-      .toList();
+/// Removes nulls and empty strings from a list, keeping its element type.
+///
+/// An element whose cleaned copy does not fit the list's runtime element type
+/// stays unchanged.
+List<E> removeNullsFromList<E>(List<E> list) {
+  final out = list.toList()..removeWhere(_isNullOrEmptyString);
+  for (var i = 0; i < out.length; i++) {
+    try {
+      out[i] = _removeNullsDeep(out[i]) as E;
+      // ignore: avoid_catching_errors, the failed covariant write is the only runtime element-type check
+    } on TypeError {
+      // The copy already holds the original element.
+      continue;
+    }
+  }
+  return out;
 }
 
 /// Removes nulls and empty strings from a map
@@ -398,9 +415,7 @@ Map<K, V> removeNullsFromMap<K, V>(Map<K, V> map) {
               !_isNullOrEmptyString(entry.key) &&
               !_isNullOrEmptyString(entry.value),
         )
-        .map(
-          (entry) => MapEntry(entry.key, _removeNullsDeep(entry.value) as V),
-        ),
+        .map((entry) => MapEntry(entry.key, _cleanKeepingType(entry.value))),
   );
 }
 

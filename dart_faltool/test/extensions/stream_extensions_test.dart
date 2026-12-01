@@ -60,6 +60,58 @@ void main() {
         final list = await indexed.toList();
         expect(list, [(0, 'a'), (1, 'b'), (2, 'c')]);
       });
+
+      test('should count per listener on a broadcast source', () async {
+        final controller = StreamController<String>.broadcast();
+        final indexed = controller.stream.indexed();
+
+        final first = <(int, String)>[];
+        final second = <(int, String)>[];
+        final subscriptions = [
+          indexed.listen(first.add),
+          indexed.listen(second.add),
+        ];
+
+        controller
+          ..add('x')
+          ..add('y');
+        await Future<void>.delayed(Duration.zero);
+
+        const expected = [(0, 'x'), (1, 'y')];
+        expect(first, expected);
+        expect(second, expected);
+        for (final subscription in subscriptions) {
+          await subscription.cancel();
+        }
+        await controller.close();
+      });
+
+      test('should release the broadcast source when cancelled', () async {
+        final controller = StreamController<String>.broadcast();
+        final subscription = controller.stream.indexed().listen((_) {});
+        expect(controller.hasListener, isTrue);
+
+        await subscription.cancel();
+
+        expect(controller.hasListener, isFalse);
+        await controller.close();
+      });
+
+      test('should forward source errors to the listener', () async {
+        final controller = StreamController<String>.broadcast();
+        final errors = <Object>[];
+        final subscription = controller.stream.indexed().listen(
+          (_) {},
+          onError: errors.add,
+        );
+
+        controller.addError('boom');
+        await Future<void>.delayed(Duration.zero);
+
+        expect(errors, ['boom']);
+        await subscription.cancel();
+        await controller.close();
+      });
     });
 
     // Note: retryWhen functionality is available in RxDart package
@@ -77,35 +129,6 @@ void main() {
         final stream = Stream.fromIterable([1, 2, 2, 3, 3, 4]);
         final set = await stream.toSet();
         expect(set, {1, 2, 3, 4});
-      });
-    });
-
-    group('combineLatest', () {
-      test('should combine latest values from two streams', () async {
-        final controller1 = StreamController<int>();
-        final controller2 = StreamController<String>();
-
-        final combined = controller1.stream.combineLatest(
-          controller2.stream,
-          (a, b) => '$a$b',
-        );
-
-        final events = <String>[];
-        combined.listen(events.add);
-
-        controller1.add(1);
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-        controller2.add('a');
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-        controller1.add(2);
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-        controller2.add('b');
-        await Future<void>.delayed(const Duration(milliseconds: 10));
-
-        await controller1.close();
-        await controller2.close();
-
-        expect(events, ['1a', '2a', '2b']);
       });
     });
 

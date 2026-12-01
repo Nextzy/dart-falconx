@@ -11,7 +11,7 @@ class BatchJsonRpcBody<RESULT> extends JsonRpc {
   /// Creates a [BatchJsonRpcBody] with the required [method] and
   /// optional parameters.
   const new({
-    @JsonKey(includeToJson: false, includeFromJson: false) super.jsonrpc,
+    @JsonKey(includeToJson: false, includeFromJson: false) this.jsonrpc,
     @JsonKey(includeToJson: false, includeFromJson: false) super.id,
     required this.method,
     this.params,
@@ -22,6 +22,10 @@ class BatchJsonRpcBody<RESULT> extends JsonRpc {
   /// keys and [fromResultJson] are not read.
   factory fromJson(Map<String, dynamic> json) =>
       _$BatchJsonRpcBodyFromJson(json);
+
+  /// The protocol version of this item; null sends the service's own.
+  @override
+  final String? jsonrpc;
 
   /// The name of the JSON-RPC method to invoke.
   final String? method;

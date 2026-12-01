@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:dart_falconnect/engine/https/config/cache_config.dart';
+import 'package:dart_falconnect/src/engine/https/interceptors/cache_cookie_visibility.dart';
 import 'package:dart_falconnect/src/engine/https/interceptors/retry_attempts.dart';
 import 'package:dart_faltool/dart_faltool.dart' show sha256;
 import 'package:dio/dio.dart';
@@ -11,6 +12,11 @@ const String _policyKey = 'dart_falconnect.cache.policy';
 const String _forKey = 'dart_falconnect.cache.for';
 const String _fallbackKey = 'dart_falconnect.cache.fallback';
 const String _revalidatingKey = 'dart_falconnect.cache.revalidating';
+
+const String _setCookie = 'set-cookie';
+const String _setCookie2 = 'set-cookie2';
+const String _vary = 'vary';
+const String _acceptEncoding = 'accept-encoding';
 
 /// The zone key of the [_StoreFailure] one library call records into.
 final Object _failureZoneKey = Object();
@@ -151,12 +157,18 @@ class CacheInterceptor extends Interceptor {
   }
 
   @override
-  void onResponse(
+  Future<void> onResponse(
     Response<dynamic> response,
     ResponseInterceptorHandler handler,
-  ) {
+  ) async {
     final options = response.requestOptions;
     if (_isStream(options)) {
+      handler.next(response);
+      return;
+    }
+    if (_leaksBetweenUsers(response)) {
+      _log('Did not store ${_describe(options)}: it may differ per user');
+      await _dropEntry(options);
       handler.next(response);
       return;
     }
@@ -194,6 +206,7 @@ class CacheInterceptor extends Interceptor {
     policy: policy,
     maxStale: maxStale,
     keyBuilder: _key,
+    cipher: config.cipher,
   );
 
   /// The library options of one request. Only a save carries maxStale, which
@@ -208,6 +221,44 @@ class CacheInterceptor extends Interceptor {
     );
   }
 
+  /// [CacheConfig.keyHeaders] lower-cased and trimmed, as the key and the
+  /// `Vary` check both read them.
+  late final Set<String> _keyNames = {
+    for (final name in config.keyHeaders) name.trim().toLowerCase(),
+  };
+
+  /// Deletes the entry of [options]; a broken store leaves it, and the
+  /// request goes on.
+  Future<void> _dropEntry(RequestOptions options) async {
+    try {
+      await store.delete(_keyOf(options));
+    } on Object catch (error) {
+      _log('Could not drop ${_describe(options)} after ${error.runtimeType}');
+    }
+  }
+
+  /// Whether storing [response] could show it to a user it was not meant for:
+  /// it sets a cookie, or its `Vary` holds `*` or a header the key lacks. A
+  /// `304` stores no new body, so it passes.
+  bool _leaksBetweenUsers(Response<dynamic> response) {
+    if (response.statusCode == 304) return false;
+    final headers = response.headers;
+    if (headers[_setCookie] != null || headers[_setCookie2] != null) {
+      return true;
+    }
+    final keyed = {
+      for (final name in _keyNames)
+        // The browser attaches cookies below Dio, so no key holds them.
+        if (cacheSeesCookies || name != 'cookie') name,
+      _acceptEncoding,
+    };
+    return [
+      for (final line in headers[_vary] ?? const <String>[])
+        for (final name in line.split(','))
+          if (name.trim().isNotEmpty) name.trim().toLowerCase(),
+    ].any((name) => name == '*' || !keyed.contains(name));
+  }
+
   /// The store key: a digest of the URL and the listed headers the request
   /// carries, so header values such as tokens never sit in a key.
   String _key({required Uri url, Map<String, String>? headers, Object? body}) {
@@ -215,8 +266,7 @@ class CacheInterceptor extends Interceptor {
       for (final MapEntry(:key, :value) in (headers ?? const {}).entries)
         key.toLowerCase(): value,
     };
-    final names = [for (final name in config.keyHeaders) name.toLowerCase()]
-      ..sort();
+    final names = _keyNames.toList()..sort();
     final input = StringBuffer('$url');
     for (final name in names) {
       final value = values[name];
@@ -253,7 +303,8 @@ class CacheInterceptor extends Interceptor {
     final options = err.requestOptions;
     if (err.type == DioExceptionType.cancel ||
         (options.cancelToken?.isCancelled ?? false) ||
-        options.method.toUpperCase() != 'GET') {
+        options.method.toUpperCase() != 'GET' ||
+        _requestOptions(options, save: false).policy == CachePolicy.noCache) {
       return null;
     }
     final status = err.response?.statusCode;

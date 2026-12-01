@@ -122,8 +122,11 @@ extension FalconToolDoubleExtensions on double {
   /// 3.14159.roundToPlaces(4); // 3.1416
   /// ```
   double roundToPlaces(int places) {
+    if (!isFinite) return this;
     final mod = math.pow(10.0, places);
-    return (this * mod).round().toDouble() / mod;
+    final scaled = this * mod;
+    if (!scaled.isFinite) return this;
+    return scaled.roundToDouble() / mod;
   }
 
   /// Returns the absolute value.
@@ -267,7 +270,7 @@ extension FalconToolNumNullExtensions on num? {
   double toDoubleOrZero() => this?.toDouble() ?? 0.0;
 
   /// Converts to int or returns 0 if null.
-  int toIntOrZero() => this?.toInt() ?? 0;
+  int toIntOrZero() => asIntOrNull ?? 0;
 
   /// Returns the value or the provided default if null.
   num orDefault(num defaultValue) => this ?? defaultValue;

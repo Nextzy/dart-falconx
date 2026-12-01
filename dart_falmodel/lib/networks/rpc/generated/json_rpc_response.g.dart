@@ -13,7 +13,7 @@ _$JsonRpcResponseFromJson<RESULT extends JsonRpcResult>(
 ) => $checkedCreate('_JsonRpcResponse', json, ($checkedConvert) {
   final val = _JsonRpcResponse<RESULT>(
     jsonrpc: $checkedConvert('jsonrpc', (v) => v as String),
-    id: $checkedConvert('id', (v) => (v as num).toInt()),
+    id: $checkedConvert('id', (v) => jsonRpcIdFromJson(v)),
     result: $checkedConvert('result', (v) => fromJsonRESULT(v)),
   );
   return val;
@@ -33,7 +33,7 @@ _JsonRpcErrorResponse _$JsonRpcErrorResponseFromJson(
 ) => $checkedCreate('_JsonRpcErrorResponse', json, ($checkedConvert) {
   final val = _JsonRpcErrorResponse(
     jsonrpc: $checkedConvert('jsonrpc', (v) => v as String),
-    id: $checkedConvert('id', (v) => (v as num).toInt()),
+    id: $checkedConvert('id', (v) => jsonRpcIdFromJson(v)),
     errors: $checkedConvert(
       'errors',
       (v) => (v as List<dynamic>)

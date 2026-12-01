@@ -18,6 +18,9 @@ typedef RequestErrorCallback<T> = T? Function(
 /// fails with a [DioException] holding a `CommonException` of
 /// `InputErrorType.invalidFormat`. An optional `catchError` returns a
 /// fallback value; returning null rethrows the error.
+///
+/// `isUseToken` false sends no token; null follows `Options.useToken`,
+/// which is true when unset.
 abstract class RequestApiService {
   /// Sends a `GET` request.
   Future<Response<T>> get<T>(
@@ -26,7 +29,7 @@ abstract class RequestApiService {
     Options? options,
     CancelToken? cancelToken,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   });
@@ -40,7 +43,7 @@ abstract class RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   });
@@ -54,7 +57,7 @@ abstract class RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   });
@@ -68,7 +71,7 @@ abstract class RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   });
@@ -82,7 +85,7 @@ abstract class RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   });
@@ -96,7 +99,7 @@ abstract class RequestApiService {
     CancelToken? cancelToken,
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   });
@@ -108,7 +111,7 @@ abstract class RequestApiService {
     Map<String, Object?>? queryParameters,
     Options? options,
     CancelToken? cancelToken,
-    bool isUseToken = true,
+    bool? isUseToken,
     required JsonResponseConverter<T> converter,
     RequestErrorCallback<T>? catchError,
   });

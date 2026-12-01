@@ -17,7 +17,8 @@ mixin _$LogConfig {
 
 /// Logs the request body.
  bool get requestBody;/// Logs the response body.
- bool get responseBody;/// Headers printed as `REDACTED`, compared ignoring case.
+ bool get responseBody;/// Most UTF-8 bytes of a logged body; a longer body is cut and marked.
+ int get maxBodyBytes;/// Headers printed as `REDACTED`, compared ignoring case.
  Set<String> get redactHeaders;/// Query parameters whose values print as `REDACTED`, compared ignoring
 /// case.
  Set<String> get redactQueryParameters;/// Printer for HTTP logs and diagnostics; null prints to the console.
@@ -34,20 +35,20 @@ $LogConfigCopyWith<LogConfig> get copyWith => _$LogConfigCopyWithImpl<LogConfig>
 @override
 bool operator ==(Object other) {
   final _this = this as LogConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is LogConfig&&(identical(other.requestBody, _this.requestBody) || other.requestBody == _this.requestBody)&&(identical(other.responseBody, _this.responseBody) || other.responseBody == _this.responseBody)&&const DeepCollectionEquality().equals(other.redactHeaders, _this.redactHeaders)&&const DeepCollectionEquality().equals(other.redactQueryParameters, _this.redactQueryParameters)&&(identical(other.logPrint, _this.logPrint) || other.logPrint == _this.logPrint)&&(identical(other.diagnostics, _this.diagnostics) || other.diagnostics == _this.diagnostics));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is LogConfig&&(identical(other.requestBody, _this.requestBody) || other.requestBody == _this.requestBody)&&(identical(other.responseBody, _this.responseBody) || other.responseBody == _this.responseBody)&&(identical(other.maxBodyBytes, _this.maxBodyBytes) || other.maxBodyBytes == _this.maxBodyBytes)&&const DeepCollectionEquality().equals(other.redactHeaders, _this.redactHeaders)&&const DeepCollectionEquality().equals(other.redactQueryParameters, _this.redactQueryParameters)&&(identical(other.logPrint, _this.logPrint) || other.logPrint == _this.logPrint)&&(identical(other.diagnostics, _this.diagnostics) || other.diagnostics == _this.diagnostics));
 }
 
 
 @override
 int get hashCode {
   final _this = this as LogConfig;
-  return Object.hash(runtimeType,_this.requestBody,_this.responseBody,const DeepCollectionEquality().hash(_this.redactHeaders),const DeepCollectionEquality().hash(_this.redactQueryParameters),_this.logPrint,_this.diagnostics);
+  return Object.hash(runtimeType,_this.requestBody,_this.responseBody,_this.maxBodyBytes,const DeepCollectionEquality().hash(_this.redactHeaders),const DeepCollectionEquality().hash(_this.redactQueryParameters),_this.logPrint,_this.diagnostics);
 }
 
 @override
 String toString() {
   final _this = this as LogConfig;
-  return 'LogConfig(requestBody: ${_this.requestBody}, responseBody: ${_this.responseBody}, redactHeaders: ${_this.redactHeaders}, redactQueryParameters: ${_this.redactQueryParameters}, logPrint: ${_this.logPrint}, diagnostics: ${_this.diagnostics})';
+  return 'LogConfig(requestBody: ${_this.requestBody}, responseBody: ${_this.responseBody}, maxBodyBytes: ${_this.maxBodyBytes}, redactHeaders: ${_this.redactHeaders}, redactQueryParameters: ${_this.redactQueryParameters}, logPrint: ${_this.logPrint}, diagnostics: ${_this.diagnostics})';
 }
 
 
@@ -58,7 +59,7 @@ abstract mixin class $LogConfigCopyWith<$Res>  {
   factory $LogConfigCopyWith(LogConfig value, $Res Function(LogConfig) _then) = _$LogConfigCopyWithImpl;
 @useResult
 $Res call({
- bool requestBody, bool responseBody, Set<String> redactHeaders, Set<String> redactQueryParameters, void Function(Object? object)? logPrint, bool diagnostics
+ bool requestBody, bool responseBody, int maxBodyBytes, Set<String> redactHeaders, Set<String> redactQueryParameters, void Function(Object? object)? logPrint, bool diagnostics
 });
 
 
@@ -75,11 +76,12 @@ class _$LogConfigCopyWithImpl<$Res>
 
 /// Create a copy of LogConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? requestBody = null,Object? responseBody = null,Object? redactHeaders = null,Object? redactQueryParameters = null,Object? logPrint = freezed,Object? diagnostics = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? requestBody = null,Object? responseBody = null,Object? maxBodyBytes = null,Object? redactHeaders = null,Object? redactQueryParameters = null,Object? logPrint = freezed,Object? diagnostics = null,}) {
   return _then(_self.copyWith(
 requestBody: null == requestBody ? _self.requestBody : requestBody // ignore: cast_nullable_to_non_nullable
 as bool,responseBody: null == responseBody ? _self.responseBody : responseBody // ignore: cast_nullable_to_non_nullable
-as bool,redactHeaders: null == redactHeaders ? _self.redactHeaders : redactHeaders // ignore: cast_nullable_to_non_nullable
+as bool,maxBodyBytes: null == maxBodyBytes ? _self.maxBodyBytes : maxBodyBytes // ignore: cast_nullable_to_non_nullable
+as int,redactHeaders: null == redactHeaders ? _self.redactHeaders : redactHeaders // ignore: cast_nullable_to_non_nullable
 as Set<String>,redactQueryParameters: null == redactQueryParameters ? _self.redactQueryParameters : redactQueryParameters // ignore: cast_nullable_to_non_nullable
 as Set<String>,logPrint: freezed == logPrint ? _self.logPrint : logPrint // ignore: cast_nullable_to_non_nullable
 as void Function(Object? object)?,diagnostics: null == diagnostics ? _self.diagnostics : diagnostics // ignore: cast_nullable_to_non_nullable
@@ -168,10 +170,10 @@ return json(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool request,  bool requestHeader,  bool requestBody,  bool responseHeader,  bool responseBody,  bool error,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)?  $default,{TResult Function( bool requestHeaders,  bool responseHeaders,  bool requestBody,  bool responseBody,  int maxBodyBytes,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)?  json,required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( bool request,  bool requestHeader,  bool requestBody,  bool responseHeader,  bool responseBody,  int maxBodyBytes,  bool error,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)?  $default,{TResult Function( bool requestHeaders,  bool responseHeaders,  bool requestBody,  bool responseBody,  int maxBodyBytes,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)?  json,required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case PrettyLogConfig() when $default != null:
-return $default(_that.request,_that.requestHeader,_that.requestBody,_that.responseHeader,_that.responseBody,_that.error,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);case JsonLogConfig() when json != null:
+return $default(_that.request,_that.requestHeader,_that.requestBody,_that.responseHeader,_that.responseBody,_that.maxBodyBytes,_that.error,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);case JsonLogConfig() when json != null:
 return json(_that.requestHeaders,_that.responseHeaders,_that.requestBody,_that.responseBody,_that.maxBodyBytes,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);case _:
   return orElse();
 
@@ -190,10 +192,10 @@ return json(_that.requestHeaders,_that.responseHeaders,_that.requestBody,_that.r
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool request,  bool requestHeader,  bool requestBody,  bool responseHeader,  bool responseBody,  bool error,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)  $default,{required TResult Function( bool requestHeaders,  bool responseHeaders,  bool requestBody,  bool responseBody,  int maxBodyBytes,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)  json,}) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( bool request,  bool requestHeader,  bool requestBody,  bool responseHeader,  bool responseBody,  int maxBodyBytes,  bool error,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)  $default,{required TResult Function( bool requestHeaders,  bool responseHeaders,  bool requestBody,  bool responseBody,  int maxBodyBytes,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)  json,}) {final _that = this;
 switch (_that) {
 case PrettyLogConfig():
-return $default(_that.request,_that.requestHeader,_that.requestBody,_that.responseHeader,_that.responseBody,_that.error,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);case JsonLogConfig():
+return $default(_that.request,_that.requestHeader,_that.requestBody,_that.responseHeader,_that.responseBody,_that.maxBodyBytes,_that.error,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);case JsonLogConfig():
 return json(_that.requestHeaders,_that.responseHeaders,_that.requestBody,_that.responseBody,_that.maxBodyBytes,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);}
 }
 /// A variant of `when` that fallback to returning `null`
@@ -208,10 +210,10 @@ return json(_that.requestHeaders,_that.responseHeaders,_that.requestBody,_that.r
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool request,  bool requestHeader,  bool requestBody,  bool responseHeader,  bool responseBody,  bool error,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)?  $default,{TResult? Function( bool requestHeaders,  bool responseHeaders,  bool requestBody,  bool responseBody,  int maxBodyBytes,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)?  json,}) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( bool request,  bool requestHeader,  bool requestBody,  bool responseHeader,  bool responseBody,  int maxBodyBytes,  bool error,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)?  $default,{TResult? Function( bool requestHeaders,  bool responseHeaders,  bool requestBody,  bool responseBody,  int maxBodyBytes,  Set<String> redactHeaders,  Set<String> redactQueryParameters,  void Function(Object? object)? logPrint,  bool diagnostics)?  json,}) {final _that = this;
 switch (_that) {
 case PrettyLogConfig() when $default != null:
-return $default(_that.request,_that.requestHeader,_that.requestBody,_that.responseHeader,_that.responseBody,_that.error,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);case JsonLogConfig() when json != null:
+return $default(_that.request,_that.requestHeader,_that.requestBody,_that.responseHeader,_that.responseBody,_that.maxBodyBytes,_that.error,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);case JsonLogConfig() when json != null:
 return json(_that.requestHeaders,_that.responseHeaders,_that.requestBody,_that.responseBody,_that.maxBodyBytes,_that.redactHeaders,_that.redactQueryParameters,_that.logPrint,_that.diagnostics);case _:
   return null;
 
@@ -224,7 +226,7 @@ return json(_that.requestHeaders,_that.responseHeaders,_that.requestBody,_that.r
 
 
 class PrettyLogConfig implements LogConfig {
-  const PrettyLogConfig({this.request = true, this.requestHeader = true, this.requestBody = true, this.responseHeader = false, this.responseBody = true, this.error = true,  Set<String> redactHeaders = defaultRedactedHeaders,  Set<String> redactQueryParameters = defaultRedactedQueryParameters, this.logPrint, this.diagnostics = true}): _redactHeaders = redactHeaders,_redactQueryParameters = redactQueryParameters;
+  const PrettyLogConfig({this.request = true, this.requestHeader = true, this.requestBody = true, this.responseHeader = false, this.responseBody = true, this.maxBodyBytes = 4096, this.error = true,  Set<String> redactHeaders = defaultRedactedHeaders,  Set<String> redactQueryParameters = defaultRedactedQueryParameters, this.logPrint, this.diagnostics = true}): _redactHeaders = redactHeaders,_redactQueryParameters = redactQueryParameters;
   
 
 /// Logs the request line and options.
@@ -237,6 +239,8 @@ class PrettyLogConfig implements LogConfig {
 @JsonKey() final  bool responseHeader;
 /// Logs the response body.
 @override@JsonKey() final  bool responseBody;
+/// Most UTF-8 bytes of a logged body; a longer body is cut and marked.
+@override@JsonKey() final  int maxBodyBytes;
 /// Logs errors.
 @JsonKey() final  bool error;
 /// Headers printed as `REDACTED`, compared ignoring case.
@@ -274,18 +278,18 @@ $PrettyLogConfigCopyWith<PrettyLogConfig> get copyWith => _$PrettyLogConfigCopyW
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is PrettyLogConfig&&(identical(other.request, request) || other.request == request)&&(identical(other.requestHeader, requestHeader) || other.requestHeader == requestHeader)&&(identical(other.requestBody, requestBody) || other.requestBody == requestBody)&&(identical(other.responseHeader, responseHeader) || other.responseHeader == responseHeader)&&(identical(other.responseBody, responseBody) || other.responseBody == responseBody)&&(identical(other.error, error) || other.error == error)&&const DeepCollectionEquality().equals(other.redactHeaders, _redactHeaders)&&const DeepCollectionEquality().equals(other.redactQueryParameters, _redactQueryParameters)&&(identical(other.logPrint, logPrint) || other.logPrint == logPrint)&&(identical(other.diagnostics, diagnostics) || other.diagnostics == diagnostics));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is PrettyLogConfig&&(identical(other.request, request) || other.request == request)&&(identical(other.requestHeader, requestHeader) || other.requestHeader == requestHeader)&&(identical(other.requestBody, requestBody) || other.requestBody == requestBody)&&(identical(other.responseHeader, responseHeader) || other.responseHeader == responseHeader)&&(identical(other.responseBody, responseBody) || other.responseBody == responseBody)&&(identical(other.maxBodyBytes, maxBodyBytes) || other.maxBodyBytes == maxBodyBytes)&&(identical(other.error, error) || other.error == error)&&const DeepCollectionEquality().equals(other.redactHeaders, _redactHeaders)&&const DeepCollectionEquality().equals(other.redactQueryParameters, _redactQueryParameters)&&(identical(other.logPrint, logPrint) || other.logPrint == logPrint)&&(identical(other.diagnostics, diagnostics) || other.diagnostics == diagnostics));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,request,requestHeader,requestBody,responseHeader,responseBody,error,const DeepCollectionEquality().hash(_redactHeaders),const DeepCollectionEquality().hash(_redactQueryParameters),logPrint,diagnostics);
+    return Object.hash(runtimeType,request,requestHeader,requestBody,responseHeader,responseBody,maxBodyBytes,error,const DeepCollectionEquality().hash(_redactHeaders),const DeepCollectionEquality().hash(_redactQueryParameters),logPrint,diagnostics);
 }
 
 @override
 String toString() {
-    return 'LogConfig(request: $request, requestHeader: $requestHeader, requestBody: $requestBody, responseHeader: $responseHeader, responseBody: $responseBody, error: $error, redactHeaders: $redactHeaders, redactQueryParameters: $redactQueryParameters, logPrint: $logPrint, diagnostics: $diagnostics)';
+    return 'LogConfig(request: $request, requestHeader: $requestHeader, requestBody: $requestBody, responseHeader: $responseHeader, responseBody: $responseBody, maxBodyBytes: $maxBodyBytes, error: $error, redactHeaders: $redactHeaders, redactQueryParameters: $redactQueryParameters, logPrint: $logPrint, diagnostics: $diagnostics)';
 }
 
 
@@ -296,7 +300,7 @@ abstract mixin class $PrettyLogConfigCopyWith<$Res> implements $LogConfigCopyWit
   factory $PrettyLogConfigCopyWith(PrettyLogConfig value, $Res Function(PrettyLogConfig) _then) = _$PrettyLogConfigCopyWithImpl;
 @override @useResult
 $Res call({
- bool request, bool requestHeader, bool requestBody, bool responseHeader, bool responseBody, bool error, Set<String> redactHeaders, Set<String> redactQueryParameters, void Function(Object? object)? logPrint, bool diagnostics
+ bool request, bool requestHeader, bool requestBody, bool responseHeader, bool responseBody, int maxBodyBytes, bool error, Set<String> redactHeaders, Set<String> redactQueryParameters, void Function(Object? object)? logPrint, bool diagnostics
 });
 
 
@@ -313,14 +317,15 @@ class _$PrettyLogConfigCopyWithImpl<$Res>
 
 /// Create a copy of LogConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? request = null,Object? requestHeader = null,Object? requestBody = null,Object? responseHeader = null,Object? responseBody = null,Object? error = null,Object? redactHeaders = null,Object? redactQueryParameters = null,Object? logPrint = freezed,Object? diagnostics = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? request = null,Object? requestHeader = null,Object? requestBody = null,Object? responseHeader = null,Object? responseBody = null,Object? maxBodyBytes = null,Object? error = null,Object? redactHeaders = null,Object? redactQueryParameters = null,Object? logPrint = freezed,Object? diagnostics = null,}) {
   return _then(PrettyLogConfig(
 request: null == request ? _self.request : request // ignore: cast_nullable_to_non_nullable
 as bool,requestHeader: null == requestHeader ? _self.requestHeader : requestHeader // ignore: cast_nullable_to_non_nullable
 as bool,requestBody: null == requestBody ? _self.requestBody : requestBody // ignore: cast_nullable_to_non_nullable
 as bool,responseHeader: null == responseHeader ? _self.responseHeader : responseHeader // ignore: cast_nullable_to_non_nullable
 as bool,responseBody: null == responseBody ? _self.responseBody : responseBody // ignore: cast_nullable_to_non_nullable
-as bool,error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
+as bool,maxBodyBytes: null == maxBodyBytes ? _self.maxBodyBytes : maxBodyBytes // ignore: cast_nullable_to_non_nullable
+as int,error: null == error ? _self.error : error // ignore: cast_nullable_to_non_nullable
 as bool,redactHeaders: null == redactHeaders ? _self._redactHeaders : redactHeaders // ignore: cast_nullable_to_non_nullable
 as Set<String>,redactQueryParameters: null == redactQueryParameters ? _self._redactQueryParameters : redactQueryParameters // ignore: cast_nullable_to_non_nullable
 as Set<String>,logPrint: freezed == logPrint ? _self.logPrint : logPrint // ignore: cast_nullable_to_non_nullable
@@ -348,7 +353,7 @@ class JsonLogConfig implements LogConfig {
 /// Adds the response body as `falconx.response.body`.
 @override@JsonKey() final  bool responseBody;
 /// Most UTF-8 bytes of a logged body; a longer body is cut and flagged.
-@JsonKey() final  int maxBodyBytes;
+@override@JsonKey() final  int maxBodyBytes;
 /// Headers logged as `["REDACTED"]`, compared ignoring case. Bodies are
 /// never redacted.
  final  Set<String> _redactHeaders;

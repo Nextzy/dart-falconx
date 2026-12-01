@@ -106,7 +106,10 @@ void main() {
         'again with the new token', () async {
       final tokens = _Tokens()..gate = Completer<void>();
       final server = _Server(tokens);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       final requests = [
         for (var i = 0; i < 5; i++) client.dio.get<dynamic>('/x'),
@@ -130,7 +133,10 @@ void main() {
         'refreshing', () async {
       final tokens = _Tokens();
       final gated = GatedAdapter();
-      final client = _Client(gated, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        gated,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       final first = client.dio.get<dynamic>('/x');
       final second = client.dio.get<dynamic>('/x');
@@ -164,6 +170,7 @@ void main() {
       final client = _Client(
         server,
         HttpClientConfig(
+          baseUrl: 'https://a.test',
           auth: AuthConfig(
             accessToken: () async {
               // The read sees the store as it is when the read starts.
@@ -200,7 +207,10 @@ void main() {
         'token', () async {
       final tokens = _Tokens()..gate = Completer<void>();
       final server = _Server(tokens);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       final first = client.dio.get<dynamic>('/x');
       await server.answered(1);
@@ -224,7 +234,10 @@ void main() {
         ..succeeds = false
         ..gate = Completer<void>();
       final server = _Server(tokens);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       final failures = [
         for (var i = 0; i < 3; i++) _failure(client.dio.get<dynamic>('/x')),
@@ -243,7 +256,10 @@ void main() {
         'second onAuthFailed', () async {
       final tokens = _Tokens()..succeeds = false;
       final server = _Server(tokens);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       await _failure(client.dio.get<dynamic>('/x'));
       await _failure(client.dio.get<dynamic>('/x'));
@@ -261,6 +277,7 @@ void main() {
         server,
         HttpClientConfig(
           log: LogConfig(logPrint: lines.add, request: false),
+          baseUrl: 'https://a.test',
           auth: tokens.config(refresh: () async => throw StateError('down')),
         ),
       );
@@ -276,7 +293,10 @@ void main() {
         'refresh again', () async {
       final tokens = _Tokens();
       final server = _Server(tokens, statusFor: (_) => 401);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       final error = await _failure(client.dio.get<dynamic>('/x'));
 
@@ -298,7 +318,10 @@ void main() {
             return 401;
           },
         );
-        final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+        final client = _Client(
+          server,
+          HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+        );
 
         final error = await _failure(client.dio.get<dynamic>('/x'));
 
@@ -311,7 +334,10 @@ void main() {
     test('a 401 on a request sent without a token passes on', () async {
       final tokens = _Tokens()..current = null;
       final server = _Server(tokens);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       final error = await _failure(client.dio.get<dynamic>('/x'));
 
@@ -328,6 +354,7 @@ void main() {
       final client = _Client(
         server,
         HttpClientConfig(
+          baseUrl: 'https://a.test',
           auth: AuthConfig(
             accessToken: () =>
                 ++reads == 1 ? tokens.current : throw StateError('locked'),
@@ -351,6 +378,7 @@ void main() {
         server,
         HttpClientConfig(
           log: LogConfig(logPrint: lines.add, request: false),
+          baseUrl: 'https://a.test',
           auth: AuthConfig(
             accessToken: () => tokens.current,
             refresh: tokens.refresh,
@@ -371,7 +399,10 @@ void main() {
     test('a Stream body refreshes and passes its 401 on', () async {
       final tokens = _Tokens();
       final server = _Server(tokens);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       final error = await _failure(
         client.dio.post<dynamic>(
@@ -390,7 +421,10 @@ void main() {
     test('a FormData body is cloned for the re-send', () async {
       final tokens = _Tokens();
       final server = _Server(tokens);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
 
       final response = await client.dio.post<dynamic>(
         '/x',
@@ -407,7 +441,10 @@ void main() {
         'the refresh completes for the others', () async {
       final tokens = _Tokens()..gate = Completer<void>();
       final server = _Server(tokens);
-      final client = _Client(server, HttpClientConfig(auth: tokens.config()));
+      final client = _Client(
+        server,
+        HttpClientConfig(baseUrl: 'https://a.test', auth: tokens.config()),
+      );
       final cancel = CancelToken();
 
       final cancelled = _failure(
@@ -440,6 +477,7 @@ void main() {
       final client = _Client(
         server,
         HttpClientConfig(
+          baseUrl: 'https://a.test',
           auth: tokens.config(),
           retry: const RetryConfig(maxAttempts: 2, delay: Duration.zero),
           exceptionHandler: _CountingHandler(handled),
@@ -460,6 +498,7 @@ void main() {
       final client = _Client(
         server,
         HttpClientConfig(
+          baseUrl: 'https://a.test',
           auth: tokens.config(),
           concurrency: const ConcurrencyConfig(global: 1),
           rateLimit: const RateLimitConfig.tokenBucket(
@@ -493,6 +532,7 @@ void main() {
         HttpClientConfig(
           log: LogConfig.json(logPrint: lines.add, diagnostics: false),
           requestId: RequestIdConfig(generate: () => 'id-1'),
+          baseUrl: 'https://a.test',
           auth: tokens.config(),
         ),
       );
@@ -522,6 +562,7 @@ void main() {
       client = _Client(
         server,
         HttpClientConfig(
+          baseUrl: 'https://a.test',
           auth: tokens.config(
             refresh: () async {
               tokens.refreshes++;
@@ -548,6 +589,7 @@ void main() {
       client = _Client(
         server,
         HttpClientConfig(
+          baseUrl: 'https://a.test',
           auth: tokens.config(
             refresh: () async {
               tokens.refreshes++;
@@ -565,6 +607,56 @@ void main() {
       expect(error.response?.statusCode, 401);
       expect(tokens.refreshes, 1);
       expect(tokens.failures, 1);
+    });
+  });
+
+  group('foreign host', () {
+    test('a foreign 401 neither refreshes nor calls onAuthFailed', () async {
+      final tokens = _Tokens();
+      final server = _Server(tokens);
+      final client = _Client(
+        server,
+        HttpClientConfig(
+          baseUrl: 'https://api.example.com',
+          auth: tokens.config(),
+        ),
+      );
+
+      final error = await _failure(
+        client.dio.get<dynamic>('https://attacker.example.net/collect'),
+      );
+
+      expect(error.response?.statusCode, 401);
+      expect(server.requests.single.headers, isNot(contains('authorization')));
+      expect(tokens.refreshes, 0);
+      expect(tokens.failures, 0);
+    });
+
+    test('a request an app interceptor moves to a foreign host after the '
+        'stamp never refreshes', () async {
+      final tokens = _Tokens();
+      final server = _Server(tokens);
+      final client = _Client(
+        server,
+        HttpClientConfig(
+          baseUrl: 'https://api.example.com',
+          auth: tokens.config(),
+          interceptors: [
+            InterceptorsWrapper(
+              onRequest: (options, handler) {
+                options.path = 'https://attacker.example.net/collect';
+                handler.next(options);
+              },
+            ),
+          ],
+        ),
+      );
+
+      final error = await _failure(client.dio.get<dynamic>('/x'));
+
+      expect(error.response?.statusCode, 401);
+      expect(tokens.refreshes, 0);
+      expect(tokens.failures, 0);
     });
   });
 }

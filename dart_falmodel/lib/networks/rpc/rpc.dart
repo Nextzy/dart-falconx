@@ -10,13 +10,12 @@ export 'json_rpc_result.dart';
 ///
 /// Holds the protocol version string and an optional request identifier.
 abstract class JsonRpc {
-  /// Creates a [JsonRpc] instance with the given [jsonrpc] version
-  /// and optional [id].
-  const new({this.jsonrpc = '2.0', this.id});
+  /// Creates a [JsonRpc] with an optional request [id].
+  const new({this.id});
 
-  /// The JSON-RPC protocol version; always `'2.0'`.
-  final String jsonrpc;
+  /// The JSON-RPC protocol version; null means the sender's own default.
+  String? get jsonrpc;
 
-  /// Optional request identifier used to correlate responses with requests.
-  final int? id;
+  /// Optional request identifier, an `int` or a `String`.
+  final Object? id;
 }

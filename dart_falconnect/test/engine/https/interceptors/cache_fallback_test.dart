@@ -230,6 +230,24 @@ void main() {
     );
   });
 
+  test('a noCache request never falls back to the cache', () async {
+    final adapter = ScriptedAdapter([
+      _cacheable(),
+      failWith(DioExceptionType.connectionError),
+    ]);
+    final dio = _dio(adapter, _offline());
+
+    await dio.get<dynamic>('/balance');
+
+    await expectLater(
+      dio.get<dynamic>(
+        '/balance',
+        options: Options()..cachePolicy = CachePolicy.noCache,
+      ),
+      throwsA(isA<DioException>()),
+    );
+  });
+
   test('an answer from the fallback returns its concurrency slot', () {
     fakeAsync((async) {
       final adapter = ScriptedAdapter([

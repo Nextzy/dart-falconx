@@ -81,6 +81,15 @@ void main() {
       );
     });
 
+    for (final limit in [0, -1]) {
+      test('rejects the response cap $limit', () {
+        expect(
+          () => IoAdapterConfig(maxResponseBytes: limit).validate(),
+          _argumentError('maxResponseBytes must be at least 1'),
+        );
+      });
+    }
+
     test('rejects a negative idle timeout', () {
       expect(
         () =>

@@ -2,8 +2,82 @@ import 'package:dart_faltool/src/src.dart';
 import 'package:test/test.dart';
 
 void main() {
+  group('deepMerge', () {
+    test('returns a new map when patch is null', () {
+      final original = <String, dynamic>{'a': 1};
+      final merged = original.deepMerge(null);
+      expect(merged, original);
+      expect(identical(merged, original), isFalse);
+    });
+  });
+
   group('FalconToolMapExtension', () {
     group('removeNullOrEmptyString', () {
+      test('does not throw on a list of maps inside a payload', () {
+        final typed = <String, dynamic>{
+          'items': [
+            {'a': 1, 'b': null},
+          ],
+        };
+        expect(typed.removeNullOrEmptyString, returnsNormally);
+
+        final plain = <String, dynamic>{
+          'items': <Map<String, dynamic>>[
+            {'a': 1, 'b': null},
+          ],
+        };
+        expect(plain.removeNullOrEmptyString(), {
+          'items': [
+            {'a': 1},
+          ],
+        });
+
+        final listOfLists = <String, List<Map<String, int?>>>{
+          'items': [
+            {'a': 1, 'b': null},
+          ],
+        };
+        expect(listOfLists.removeNullOrEmptyString, returnsNormally);
+      });
+
+      test('removeNullsAndEmptyStrings accepts a list of typed maps', () {
+        expect(
+          () => removeNullsAndEmptyStrings([
+            {'a': 1, 'b': null},
+          ]),
+          returnsNormally,
+        );
+        expect(
+          removeNullsAndEmptyStrings(<Map<String, dynamic>>[
+            {'a': 1, 'b': null},
+          ]),
+          [
+            {'a': 1},
+          ],
+        );
+      });
+
+      test(
+        'keeps a nested typed map it cannot rebuild instead of throwing',
+        () {
+          final nested = <String, int?>{'x': 1, 'y': null};
+          final map = <String, Map<String, int?>>{'a': nested};
+          final cleaned = map.removeNullOrEmptyString();
+          expect(cleaned['a'], same(nested));
+        },
+      );
+
+      test('keeps the runtime type of typed collection values', () {
+        final map = <String, List<String>>{
+          'a': ['x', ''],
+        };
+        final cleaned = map.removeNullOrEmptyString();
+        expect(cleaned, {
+          'a': ['x'],
+        });
+        expect(cleaned['a'], isA<List<String>>());
+      });
+
       test('should remove null values', () {
         final map = {'name': 'John', 'age': null, 'city': 'NYC'};
         final cleaned = map.removeNullOrEmptyString();

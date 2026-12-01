@@ -124,6 +124,12 @@ void main() {
         expect(TypeId.isValid('not-valid!!'), isFalse);
         expect(TypeId.isValid('user_short'), isFalse);
       });
+
+      test('returns false for a non-ASCII character in the suffix', () {
+        final id = '${'0' * 25}Ā';
+        expect(TypeId.isValid(id), isFalse);
+        expect(TypeId.decodeOrNull(id), isNull);
+      });
     });
 
     group('decodeOrNull', () {

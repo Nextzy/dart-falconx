@@ -39,6 +39,11 @@ abstract class IoAdapterConfig with _$IoAdapterConfig {
     /// Flutter debug builds, `dart test`, and `dart run --enable-asserts`.
     /// Release builds and `dart compile exe` ignore it. Pins still apply.
     @Default(false) bool debugTrustAnyCertificate,
+
+    /// Most body bytes a response may hold, counted after decompression;
+    /// null means no limit. A longer body fails with a `badResponse`
+    /// `DioException` whose `error` is a `ResponseTooLargeException`.
+    int? maxResponseBytes,
   }) = _IoAdapterConfig;
 
   const new _();
@@ -48,6 +53,10 @@ abstract class IoAdapterConfig with _$IoAdapterConfig {
     final max = maxConnectionsPerHost;
     if (max != null && max < 1) {
       throw ArgumentError('maxConnectionsPerHost must be at least 1');
+    }
+    final cap = maxResponseBytes;
+    if (cap != null && cap < 1) {
+      throw ArgumentError('maxResponseBytes must be at least 1');
     }
     if (idleTimeout.isNegative) {
       throw ArgumentError('idleTimeout must not be negative');

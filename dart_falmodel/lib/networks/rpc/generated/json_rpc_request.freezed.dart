@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$JsonRpcRequest {
 
-@JsonKey(includeFromJson: true, includeToJson: true) String get jsonrpc;@JsonKey(includeFromJson: true, includeToJson: true) String get method; Map<String, dynamic>? get params; int? get id;
+@JsonKey(includeFromJson: true, includeToJson: true) String get jsonrpc;@JsonKey(includeFromJson: true, includeToJson: true) String get method; Map<String, dynamic>? get params;@JsonKey(fromJson: jsonRpcIdFromJson) Object? get id;
 /// Create a copy of JsonRpcRequest
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,14 +30,14 @@ $JsonRpcRequestCopyWith<JsonRpcRequest> get copyWith => _$JsonRpcRequestCopyWith
 @override
 bool operator ==(Object other) {
   final _this = this as JsonRpcRequest;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is JsonRpcRequest&&(identical(other.jsonrpc, _this.jsonrpc) || other.jsonrpc == _this.jsonrpc)&&(identical(other.method, _this.method) || other.method == _this.method)&&const DeepCollectionEquality().equals(other.params, _this.params)&&(identical(other.id, _this.id) || other.id == _this.id));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is JsonRpcRequest&&(identical(other.jsonrpc, _this.jsonrpc) || other.jsonrpc == _this.jsonrpc)&&(identical(other.method, _this.method) || other.method == _this.method)&&const DeepCollectionEquality().equals(other.params, _this.params)&&const DeepCollectionEquality().equals(other.id, _this.id));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as JsonRpcRequest;
-  return Object.hash(runtimeType,_this.jsonrpc,_this.method,const DeepCollectionEquality().hash(_this.params),_this.id);
+  return Object.hash(runtimeType,_this.jsonrpc,_this.method,const DeepCollectionEquality().hash(_this.params),const DeepCollectionEquality().hash(_this.id));
 }
 
 @override
@@ -54,7 +54,7 @@ abstract mixin class $JsonRpcRequestCopyWith<$Res>  {
   factory $JsonRpcRequestCopyWith(JsonRpcRequest value, $Res Function(JsonRpcRequest) _then) = _$JsonRpcRequestCopyWithImpl;
 @useResult
 $Res call({
-@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true) String method, Map<String, dynamic>? params, int? id
+@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true) String method, Map<String, dynamic>? params,@JsonKey(fromJson: jsonRpcIdFromJson) Object? id
 });
 
 
@@ -76,8 +76,7 @@ class _$JsonRpcRequestCopyWithImpl<$Res>
 jsonrpc: null == jsonrpc ? _self.jsonrpc : jsonrpc // ignore: cast_nullable_to_non_nullable
 as String,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
 as String,params: freezed == params ? _self.params : params // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>?,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int?,
+as Map<String, dynamic>?,id: freezed == id ? _self.id : id ,
   ));
 }
 
@@ -162,7 +161,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  String method,  Map<String, dynamic>? params,  int? id)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  String method,  Map<String, dynamic>? params, @JsonKey(fromJson: jsonRpcIdFromJson)  Object? id)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _JsonRpcRequest() when $default != null:
 return $default(_that.jsonrpc,_that.method,_that.params,_that.id);case _:
@@ -183,7 +182,7 @@ return $default(_that.jsonrpc,_that.method,_that.params,_that.id);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  String method,  Map<String, dynamic>? params,  int? id)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  String method,  Map<String, dynamic>? params, @JsonKey(fromJson: jsonRpcIdFromJson)  Object? id)  $default,) {final _that = this;
 switch (_that) {
 case _JsonRpcRequest():
 return $default(_that.jsonrpc,_that.method,_that.params,_that.id);case _:
@@ -203,7 +202,7 @@ return $default(_that.jsonrpc,_that.method,_that.params,_that.id);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  String method,  Map<String, dynamic>? params,  int? id)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(includeFromJson: true, includeToJson: true)  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true)  String method,  Map<String, dynamic>? params, @JsonKey(fromJson: jsonRpcIdFromJson)  Object? id)?  $default,) {final _that = this;
 switch (_that) {
 case _JsonRpcRequest() when $default != null:
 return $default(_that.jsonrpc,_that.method,_that.params,_that.id);case _:
@@ -218,9 +217,10 @@ return $default(_that.jsonrpc,_that.method,_that.params,_that.id);case _:
 @JsonSerializable()
 
 class _JsonRpcRequest extends JsonRpcRequest {
-  const _JsonRpcRequest({@JsonKey(includeFromJson: true, includeToJson: true) required  String jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true) required this.method,  Map<String, dynamic>? params,  int? id}): _params = params,super._(jsonrpc: jsonrpc, id: id);
+  const _JsonRpcRequest({@JsonKey(includeFromJson: true, includeToJson: true) required this.jsonrpc, @JsonKey(includeFromJson: true, includeToJson: true) required this.method,  Map<String, dynamic>? params, @JsonKey(fromJson: jsonRpcIdFromJson)  Object? id}): _params = params,super._(id: id);
   factory _JsonRpcRequest.fromJson(Map<String, dynamic> json) => _$JsonRpcRequestFromJson(json);
 
+@override@JsonKey(includeFromJson: true, includeToJson: true) final  String jsonrpc;
 @override@JsonKey(includeFromJson: true, includeToJson: true) final  String method;
  final  Map<String, dynamic>? _params;
 @override Map<String, dynamic>? get params {
@@ -245,13 +245,13 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JsonRpcRequest&&(identical(other.jsonrpc, jsonrpc) || other.jsonrpc == jsonrpc)&&(identical(other.method, method) || other.method == method)&&const DeepCollectionEquality().equals(other.params, _params)&&(identical(other.id, id) || other.id == id));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _JsonRpcRequest&&(identical(other.jsonrpc, jsonrpc) || other.jsonrpc == jsonrpc)&&(identical(other.method, method) || other.method == method)&&const DeepCollectionEquality().equals(other.params, _params)&&const DeepCollectionEquality().equals(other.id, id));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,jsonrpc,method,const DeepCollectionEquality().hash(_params),id);
+    return Object.hash(runtimeType,jsonrpc,method,const DeepCollectionEquality().hash(_params),const DeepCollectionEquality().hash(id));
 }
 
 @override
@@ -267,7 +267,7 @@ abstract mixin class _$JsonRpcRequestCopyWith<$Res> implements $JsonRpcRequestCo
   factory _$JsonRpcRequestCopyWith(_JsonRpcRequest value, $Res Function(_JsonRpcRequest) _then) = __$JsonRpcRequestCopyWithImpl;
 @override @useResult
 $Res call({
-@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true) String method, Map<String, dynamic>? params, int? id
+@JsonKey(includeFromJson: true, includeToJson: true) String jsonrpc,@JsonKey(includeFromJson: true, includeToJson: true) String method, Map<String, dynamic>? params,@JsonKey(fromJson: jsonRpcIdFromJson) Object? id
 });
 
 
@@ -289,8 +289,7 @@ class __$JsonRpcRequestCopyWithImpl<$Res>
 jsonrpc: null == jsonrpc ? _self.jsonrpc : jsonrpc // ignore: cast_nullable_to_non_nullable
 as String,method: null == method ? _self.method : method // ignore: cast_nullable_to_non_nullable
 as String,params: freezed == params ? _self._params : params // ignore: cast_nullable_to_non_nullable
-as Map<String, dynamic>?,id: freezed == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
-as int?,
+as Map<String, dynamic>?,id: freezed == id ? _self.id : id ,
   ));
 }
 

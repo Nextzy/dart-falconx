@@ -22,7 +22,12 @@ mixin _$AuthConfig {
 /// the refresh and never refreshes.
  TokenRefreshCallback get refresh;/// Called once per failed refresh, and when a re-sent request gets a
 /// 401 again. Not awaited; an error it throws goes to the diagnostics.
- AuthFailedCallback? get onAuthFailed;/// Header that carries the token. A `BaseHttpClient` redacts it in both
+ AuthFailedCallback? get onAuthFailed;/// Host names, such as `api.example.com`, that may receive the token;
+/// no scheme, no port, matched exactly and in any case. Null means the
+/// host of the client's own base URL (`dio.options.baseUrl`), which
+/// `setupBaseUrl` moves. Never empty.
+/// A request to any other host carries no token and never refreshes.
+ Set<String>? get allowedHosts;/// Header that carries the token. A `BaseHttpClient` redacts it in both
 /// logs and keys the cache by it wherever it does so for `authorization`.
  String get headerName;/// Word placed before the token; an empty string sends the bare token.
  String get scheme;
@@ -37,20 +42,20 @@ $AuthConfigCopyWith<AuthConfig> get copyWith => _$AuthConfigCopyWithImpl<AuthCon
 @override
 bool operator ==(Object other) {
   final _this = this as AuthConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthConfig&&(identical(other.accessToken, _this.accessToken) || other.accessToken == _this.accessToken)&&(identical(other.refresh, _this.refresh) || other.refresh == _this.refresh)&&(identical(other.onAuthFailed, _this.onAuthFailed) || other.onAuthFailed == _this.onAuthFailed)&&(identical(other.headerName, _this.headerName) || other.headerName == _this.headerName)&&(identical(other.scheme, _this.scheme) || other.scheme == _this.scheme));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is AuthConfig&&(identical(other.accessToken, _this.accessToken) || other.accessToken == _this.accessToken)&&(identical(other.refresh, _this.refresh) || other.refresh == _this.refresh)&&(identical(other.onAuthFailed, _this.onAuthFailed) || other.onAuthFailed == _this.onAuthFailed)&&const DeepCollectionEquality().equals(other.allowedHosts, _this.allowedHosts)&&(identical(other.headerName, _this.headerName) || other.headerName == _this.headerName)&&(identical(other.scheme, _this.scheme) || other.scheme == _this.scheme));
 }
 
 
 @override
 int get hashCode {
   final _this = this as AuthConfig;
-  return Object.hash(runtimeType,_this.accessToken,_this.refresh,_this.onAuthFailed,_this.headerName,_this.scheme);
+  return Object.hash(runtimeType,_this.accessToken,_this.refresh,_this.onAuthFailed,const DeepCollectionEquality().hash(_this.allowedHosts),_this.headerName,_this.scheme);
 }
 
 @override
 String toString() {
   final _this = this as AuthConfig;
-  return 'AuthConfig(accessToken: ${_this.accessToken}, refresh: ${_this.refresh}, onAuthFailed: ${_this.onAuthFailed}, headerName: ${_this.headerName}, scheme: ${_this.scheme})';
+  return 'AuthConfig(accessToken: ${_this.accessToken}, refresh: ${_this.refresh}, onAuthFailed: ${_this.onAuthFailed}, allowedHosts: ${_this.allowedHosts}, headerName: ${_this.headerName}, scheme: ${_this.scheme})';
 }
 
 
@@ -61,7 +66,7 @@ abstract mixin class $AuthConfigCopyWith<$Res>  {
   factory $AuthConfigCopyWith(AuthConfig value, $Res Function(AuthConfig) _then) = _$AuthConfigCopyWithImpl;
 @useResult
 $Res call({
- AccessTokenCallback accessToken, TokenRefreshCallback refresh, AuthFailedCallback? onAuthFailed, String headerName, String scheme
+ AccessTokenCallback accessToken, TokenRefreshCallback refresh, AuthFailedCallback? onAuthFailed, Set<String>? allowedHosts, String headerName, String scheme
 });
 
 
@@ -78,12 +83,13 @@ class _$AuthConfigCopyWithImpl<$Res>
 
 /// Create a copy of AuthConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? refresh = null,Object? onAuthFailed = freezed,Object? headerName = null,Object? scheme = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? accessToken = null,Object? refresh = null,Object? onAuthFailed = freezed,Object? allowedHosts = freezed,Object? headerName = null,Object? scheme = null,}) {
   return _then(AuthConfig(
 accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
 as AccessTokenCallback,refresh: null == refresh ? _self.refresh : refresh // ignore: cast_nullable_to_non_nullable
 as TokenRefreshCallback,onAuthFailed: freezed == onAuthFailed ? _self.onAuthFailed : onAuthFailed // ignore: cast_nullable_to_non_nullable
-as AuthFailedCallback?,headerName: null == headerName ? _self.headerName : headerName // ignore: cast_nullable_to_non_nullable
+as AuthFailedCallback?,allowedHosts: freezed == allowedHosts ? _self.allowedHosts : allowedHosts // ignore: cast_nullable_to_non_nullable
+as Set<String>?,headerName: null == headerName ? _self.headerName : headerName // ignore: cast_nullable_to_non_nullable
 as String,scheme: null == scheme ? _self.scheme : scheme // ignore: cast_nullable_to_non_nullable
 as String,
   ));
@@ -170,10 +176,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AccessTokenCallback accessToken,  TokenRefreshCallback refresh,  AuthFailedCallback? onAuthFailed,  String headerName,  String scheme)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( AccessTokenCallback accessToken,  TokenRefreshCallback refresh,  AuthFailedCallback? onAuthFailed,  Set<String>? allowedHosts,  String headerName,  String scheme)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _AuthConfig() when $default != null:
-return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.headerName,_that.scheme);case _:
+return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.allowedHosts,_that.headerName,_that.scheme);case _:
   return orElse();
 
 }
@@ -191,10 +197,10 @@ return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.headerN
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AccessTokenCallback accessToken,  TokenRefreshCallback refresh,  AuthFailedCallback? onAuthFailed,  String headerName,  String scheme)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( AccessTokenCallback accessToken,  TokenRefreshCallback refresh,  AuthFailedCallback? onAuthFailed,  Set<String>? allowedHosts,  String headerName,  String scheme)  $default,) {final _that = this;
 switch (_that) {
 case _AuthConfig():
-return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.headerName,_that.scheme);case _:
+return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.allowedHosts,_that.headerName,_that.scheme);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -211,10 +217,10 @@ return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.headerN
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AccessTokenCallback accessToken,  TokenRefreshCallback refresh,  AuthFailedCallback? onAuthFailed,  String headerName,  String scheme)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( AccessTokenCallback accessToken,  TokenRefreshCallback refresh,  AuthFailedCallback? onAuthFailed,  Set<String>? allowedHosts,  String headerName,  String scheme)?  $default,) {final _that = this;
 switch (_that) {
 case _AuthConfig() when $default != null:
-return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.headerName,_that.scheme);case _:
+return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.allowedHosts,_that.headerName,_that.scheme);case _:
   return null;
 
 }
@@ -226,7 +232,7 @@ return $default(_that.accessToken,_that.refresh,_that.onAuthFailed,_that.headerN
 
 
 class _AuthConfig implements AuthConfig {
-  const _AuthConfig({required this.accessToken, required this.refresh, this.onAuthFailed, this.headerName = 'Authorization', this.scheme = 'Bearer'});
+  const _AuthConfig({required this.accessToken, required this.refresh, this.onAuthFailed,  Set<String>? allowedHosts, this.headerName = 'Authorization', this.scheme = 'Bearer'}): _allowedHosts = allowedHosts;
   
 
 /// Returns the current access token; null sends the request without
@@ -239,6 +245,25 @@ class _AuthConfig implements AuthConfig {
 /// Called once per failed refresh, and when a re-sent request gets a
 /// 401 again. Not awaited; an error it throws goes to the diagnostics.
 @override final  AuthFailedCallback? onAuthFailed;
+/// Host names, such as `api.example.com`, that may receive the token;
+/// no scheme, no port, matched exactly and in any case. Null means the
+/// host of the client's own base URL (`dio.options.baseUrl`), which
+/// `setupBaseUrl` moves. Never empty.
+/// A request to any other host carries no token and never refreshes.
+ final  Set<String>? _allowedHosts;
+/// Host names, such as `api.example.com`, that may receive the token;
+/// no scheme, no port, matched exactly and in any case. Null means the
+/// host of the client's own base URL (`dio.options.baseUrl`), which
+/// `setupBaseUrl` moves. Never empty.
+/// A request to any other host carries no token and never refreshes.
+@override Set<String>? get allowedHosts {
+  final value = _allowedHosts;
+  if (value == null) return null;
+  if (_allowedHosts is EqualUnmodifiableSetView) return _allowedHosts;
+  // ignore: implicit_dynamic_type
+  return EqualUnmodifiableSetView(value);
+}
+
 /// Header that carries the token. A `BaseHttpClient` redacts it in both
 /// logs and keys the cache by it wherever it does so for `authorization`.
 @override@JsonKey() final  String headerName;
@@ -255,18 +280,18 @@ _$AuthConfigCopyWith<_AuthConfig> get copyWith => __$AuthConfigCopyWithImpl<_Aut
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthConfig&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.refresh, refresh) || other.refresh == refresh)&&(identical(other.onAuthFailed, onAuthFailed) || other.onAuthFailed == onAuthFailed)&&(identical(other.headerName, headerName) || other.headerName == headerName)&&(identical(other.scheme, scheme) || other.scheme == scheme));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _AuthConfig&&(identical(other.accessToken, accessToken) || other.accessToken == accessToken)&&(identical(other.refresh, refresh) || other.refresh == refresh)&&(identical(other.onAuthFailed, onAuthFailed) || other.onAuthFailed == onAuthFailed)&&const DeepCollectionEquality().equals(other.allowedHosts, _allowedHosts)&&(identical(other.headerName, headerName) || other.headerName == headerName)&&(identical(other.scheme, scheme) || other.scheme == scheme));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,accessToken,refresh,onAuthFailed,headerName,scheme);
+    return Object.hash(runtimeType,accessToken,refresh,onAuthFailed,const DeepCollectionEquality().hash(_allowedHosts),headerName,scheme);
 }
 
 @override
 String toString() {
-    return 'AuthConfig(accessToken: $accessToken, refresh: $refresh, onAuthFailed: $onAuthFailed, headerName: $headerName, scheme: $scheme)';
+    return 'AuthConfig(accessToken: $accessToken, refresh: $refresh, onAuthFailed: $onAuthFailed, allowedHosts: $allowedHosts, headerName: $headerName, scheme: $scheme)';
 }
 
 
@@ -277,7 +302,7 @@ abstract mixin class _$AuthConfigCopyWith<$Res> implements $AuthConfigCopyWith<$
   factory _$AuthConfigCopyWith(_AuthConfig value, $Res Function(_AuthConfig) _then) = __$AuthConfigCopyWithImpl;
 @override @useResult
 $Res call({
- AccessTokenCallback accessToken, TokenRefreshCallback refresh, AuthFailedCallback? onAuthFailed, String headerName, String scheme
+ AccessTokenCallback accessToken, TokenRefreshCallback refresh, AuthFailedCallback? onAuthFailed, Set<String>? allowedHosts, String headerName, String scheme
 });
 
 
@@ -294,12 +319,13 @@ class __$AuthConfigCopyWithImpl<$Res>
 
 /// Create a copy of AuthConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = null,Object? refresh = null,Object? onAuthFailed = freezed,Object? headerName = null,Object? scheme = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? accessToken = null,Object? refresh = null,Object? onAuthFailed = freezed,Object? allowedHosts = freezed,Object? headerName = null,Object? scheme = null,}) {
   return _then(_AuthConfig(
 accessToken: null == accessToken ? _self.accessToken : accessToken // ignore: cast_nullable_to_non_nullable
 as AccessTokenCallback,refresh: null == refresh ? _self.refresh : refresh // ignore: cast_nullable_to_non_nullable
 as TokenRefreshCallback,onAuthFailed: freezed == onAuthFailed ? _self.onAuthFailed : onAuthFailed // ignore: cast_nullable_to_non_nullable
-as AuthFailedCallback?,headerName: null == headerName ? _self.headerName : headerName // ignore: cast_nullable_to_non_nullable
+as AuthFailedCallback?,allowedHosts: freezed == allowedHosts ? _self._allowedHosts : allowedHosts // ignore: cast_nullable_to_non_nullable
+as Set<String>?,headerName: null == headerName ? _self.headerName : headerName // ignore: cast_nullable_to_non_nullable
 as String,scheme: null == scheme ? _self.scheme : scheme // ignore: cast_nullable_to_non_nullable
 as String,
   ));

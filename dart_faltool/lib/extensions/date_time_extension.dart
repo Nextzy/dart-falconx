@@ -32,34 +32,15 @@ extension FalconToolDateTimeExtensions on DateTime {
   /// Gets the quarter of the year (1-4).
   int get quarter => ((month - 1) ~/ 3) + 1;
 
-  /// Gets the week number in the year (ISO 8601).
+  /// Gets the ISO 8601 week number of this date's calendar day.
   int get weekOfYear {
-    // Find the Thursday of the week containing January 1st
-    final jan1 = DateTime(year, 1, 1);
-    final daysToThursday = (4 - jan1.weekday + 7) % 7;
-    final firstThursday = jan1.add(Duration(days: daysToThursday));
-
-    // If this date is before the first Thursday, it belongs to the
-    // previous year's last week
-    if (isBefore(firstThursday.subtract(const Duration(days: 3)))) {
-      // This is week 52 or 53 of the previous year
-      final prevYearJan1 = DateTime(year - 1, 1, 1);
-      final prevDaysToThursday = (4 - prevYearJan1.weekday + 7) % 7;
-      final prevFirstThursday = prevYearJan1.add(
-        Duration(days: prevDaysToThursday),
-      );
-      final lastWeekStart = DateTime(year - 1, 12, 31).subtract(
-        Duration(days: (DateTime(year - 1, 12, 31).weekday - 1 + 7) % 7),
-      );
-      return 1 + lastWeekStart.difference(prevFirstThursday).inDays ~/ 7;
-    }
-
-    // Calculate the Monday of the week containing the first Thursday
-    final firstWeekMonday = firstThursday.subtract(const Duration(days: 3));
-
-    // Calculate weeks from the first week's Monday
-    final daysSinceFirstWeek = difference(firstWeekMonday).inDays;
-    return 1 + (daysSinceFirstWeek / 7).floor();
+    final thursday = DateTime.utc(
+      year,
+      month,
+      day + DateTime.thursday - weekday,
+    );
+    final dayIndex = thursday.difference(DateTime.utc(thursday.year)).inDays;
+    return 1 + dayIndex ~/ 7;
   }
 
   /// Checks if this date is in the past.
@@ -83,55 +64,30 @@ extension FalconToolDateTimeExtensions on DateTime {
   bool isBetween(DateTime start, DateTime end) =>
       isAfter(start) && isBefore(end);
 
-  /// Adds the specified number of days.
-  DateTime addDays(int days) => add(Duration(days: days));
-
-  /// Subtracts the specified number of days.
-  DateTime subtractDays(int days) => subtract(Duration(days: days));
-
-  /// Adds the specified number of months.
+  /// Adds the specified number of calendar days, keeping the time of day.
   ///
-  /// Handles month overflow correctly (e.g., Jan 31 + 1 month = Feb 28/29).
+  /// A local wall time missing on the target day (DST gap) resolves forward.
+  DateTime addDays(int days) => _fromFields(this, year, month, day + days);
+
+  /// Subtracts the specified number of calendar days.
+  DateTime subtractDays(int days) => addDays(-days);
+
+  /// Adds the specified number of months, keeping the zone and time of day.
+  ///
+  /// Clamps the day to the target month (Jan 31 + 1 month = Feb 28/29).
   DateTime addMonths(int months) {
-    var newYear = year;
-    var newMonth = month + months;
-
-    while (newMonth > 12) {
-      newYear++;
-      newMonth -= 12;
-    }
-    while (newMonth < 1) {
-      newYear--;
-      newMonth += 12;
-    }
-
-    final newDay = day.clamp(1, DateTime(newYear, newMonth + 1, 0).day);
-    return DateTime(
-      newYear,
-      newMonth,
-      newDay,
-      hour,
-      minute,
-      second,
-      millisecond,
-      microsecond,
-    );
+    final monthIndex = year * 12 + month - 1 + months;
+    final newYear = (monthIndex / 12).floor();
+    final newMonth = monthIndex - newYear * 12 + 1;
+    final lastDay = DateTime.utc(newYear, newMonth + 1, 0).day;
+    return _fromFields(this, newYear, newMonth, day.clamp(1, lastDay));
   }
 
   /// Subtracts the specified number of months.
   DateTime subtractMonths(int months) => addMonths(-months);
 
-  /// Adds the specified number of years.
-  DateTime addYears(int years) => DateTime(
-    year + years,
-    month,
-    day,
-    hour,
-    minute,
-    second,
-    millisecond,
-    microsecond,
-  );
+  /// Adds the specified number of years, clamping Feb 29 to Feb 28.
+  DateTime addYears(int years) => addMonths(years * 12);
 
   /// Subtracts the specified number of years.
   DateTime subtractYears(int years) => addYears(-years);
@@ -155,6 +111,29 @@ extension FalconToolDateTimeExtensions on DateTime {
     final days = daysUntilWeekday == 0 ? 7 : daysUntilWeekday;
     return subtractDays(days);
   }
+
+  static DateTime _fromFields(DateTime base, int year, int month, int day) =>
+      base.isUtc
+      ? DateTime.utc(
+          year,
+          month,
+          day,
+          base.hour,
+          base.minute,
+          base.second,
+          base.millisecond,
+          base.microsecond,
+        )
+      : DateTime(
+          year,
+          month,
+          day,
+          base.hour,
+          base.minute,
+          base.second,
+          base.millisecond,
+          base.microsecond,
+        );
 
   // Formatting
 
@@ -225,7 +204,7 @@ extension FalconToolDateTimeExtensions on DateTime {
   // Conversion Methods
 
   /// Converts to Unix timestamp (seconds since epoch).
-  int get toUnixTimestamp => millisecondsSinceEpoch ~/ 1000;
+  int get toUnixTimestamp => (millisecondsSinceEpoch / 1000).floor();
 
   /// Converts to JavaScript timestamp (milliseconds since epoch).
   int get toJsTimestamp => millisecondsSinceEpoch;
@@ -319,10 +298,11 @@ extension FalconToolDurationExtensions on Duration {
   /// Duration(days: 1, hours: 2).toHumanReadable(); // '1d 2h'
   /// ```
   String toHumanReadable({String? locale}) {
-    final days = inDays;
-    final hours = inHours.remainder(24);
-    final minutes = inMinutes.remainder(60);
-    final seconds = inSeconds.remainder(60);
+    final totalSeconds = inSeconds.abs();
+    final days = totalSeconds ~/ Duration.secondsPerDay;
+    final hours = (totalSeconds ~/ Duration.secondsPerHour).remainder(24);
+    final minutes = (totalSeconds ~/ Duration.secondsPerMinute).remainder(60);
+    final seconds = totalSeconds.remainder(60);
 
     final parts = <String>[];
     if (days > 0) {
@@ -366,15 +346,22 @@ extension FalconToolDurationExtensions on Duration {
       );
     }
 
-    return parts.join(' ');
+    return '${inSeconds < 0 ? '-' : ''}${parts.join(' ')}';
   }
 
   /// Formats the duration as HH:mm:ss.
   String toTimeString() {
-    final hours = inHours.toString().padLeft(2, '0');
-    final minutes = inMinutes.remainder(60).toString().padLeft(2, '0');
-    final seconds = inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$hours:$minutes:$seconds';
+    final totalSeconds = inSeconds.abs();
+    final hours = (totalSeconds ~/ Duration.secondsPerHour).toString().padLeft(
+      2,
+      '0',
+    );
+    final minutes = (totalSeconds ~/ Duration.secondsPerMinute)
+        .remainder(60)
+        .toString()
+        .padLeft(2, '0');
+    final seconds = totalSeconds.remainder(60).toString().padLeft(2, '0');
+    return '${inSeconds < 0 ? '-' : ''}$hours:$minutes:$seconds';
   }
 
   /// Gets the total number of weeks in the duration.

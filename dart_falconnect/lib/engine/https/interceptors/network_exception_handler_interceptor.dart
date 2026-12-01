@@ -5,8 +5,9 @@ import 'package:dart_falconnect/src/src.dart';
 ///
 /// Subclasses must implement [onClientError] (4xx) and [onServerError] (5xx).
 /// Connection timeouts are converted to [NetworkTimeoutException] before
-/// dispatch. Errors that match neither range are forwarded to
-/// [onNonStandardError], which defaults to calling `handler.next`.
+/// dispatch. An error caused by a [ResponseTooLargeException], and errors
+/// that match neither range, are forwarded to [onNonStandardError], which
+/// defaults to calling `handler.next`.
 ///
 /// Expected server error-response shape:
 /// ```json
@@ -23,11 +24,17 @@ abstract class NetworkExceptionHandlerInterceptor extends QueuedInterceptor {
 
   @override
   void onError(DioException err, ErrorInterceptorHandler handler) {
+    if (err.error is ResponseTooLargeException) {
+      onNonStandardError(err, handler);
+      return;
+    }
     final response = err.response;
     final exception = err.toException();
     if (err.type == DioExceptionType.connectionTimeout ||
         err.type == DioExceptionType.receiveTimeout) {
-      final timeout = err.requestOptions.connectTimeout;
+      final timeout = err.type == DioExceptionType.receiveTimeout
+          ? err.requestOptions.receiveTimeout
+          : err.requestOptions.connectTimeout;
 
       handler.reject(
         err.copyWith(

@@ -15,8 +15,8 @@ class SocketClientException implements Exception {
   /// The socket response present at the time of the failure, if any.
   final SocketResponse? response;
 
-  /// The underlying exception that caused this socket failure, if any.
-  final Exception? exception;
+  /// The underlying exception or error that caused this failure, if any.
+  final Object? exception;
 
   /// The stack trace captured when the exception was thrown, if any.
   final StackTrace? stackTrace;

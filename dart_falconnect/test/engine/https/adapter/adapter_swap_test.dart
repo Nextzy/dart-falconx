@@ -38,13 +38,17 @@ class _Server {
 /// An adapter the app set itself; records whether it was closed.
 class _AppAdapter implements HttpClientAdapter {
   int closes = 0;
+  int fetches = 0;
 
   @override
   Future<ResponseBody> fetch(
     RequestOptions options,
     Stream<Uint8List>? requestStream,
     Future<void>? cancelFuture,
-  ) async => ResponseBody.fromString('{"app":true}', 200);
+  ) async {
+    fetches++;
+    return ResponseBody.fromString('{"app":true}', 200);
+  }
 
   @override
   void close({bool force = false}) => closes++;
@@ -182,7 +186,7 @@ void main() {
     client.dispose();
   });
 
-  test('dispose closes the built adapter and restores the app one', () async {
+  test('dispose closes the built adapter and rejects every request', () async {
     final app = _AppAdapter();
     final client = _Client(
       Dio()..httpClientAdapter = app,
@@ -192,9 +196,18 @@ void main() {
 
     client.dispose();
 
-    expect(client.dio.httpClientAdapter, same(app));
+    expect(client.dio.httpClientAdapter, isNot(same(app)));
+    expect(client.dio.httpClientAdapter, isNot(same(built)));
     expect(app.closes, 0);
     await _expectClosed(built);
+    await expectLater(
+      client.dio.get<Object?>(origin.url('/after')),
+      throwsA(
+        isA<DioException>().having((e) => e.error, 'error', isA<StateError>()),
+      ),
+    );
+    expect(app.fetches, 0);
+    expect(origin.paths, isEmpty);
 
     client.configure(client.currentConfig);
     expect(client.dio.httpClientAdapter, isA<PinningIoAdapter>());

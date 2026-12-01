@@ -24,7 +24,7 @@ class TodoException<T> extends CommonException {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => TodoException<T>(
     type: type ?? this.type,

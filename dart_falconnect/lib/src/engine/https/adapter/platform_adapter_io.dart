@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dart_falconnect/engine/https/certificate_pinning_exception.dart';
 import 'package:dart_falconnect/engine/https/config/http_client_config.dart';
 import 'package:dart_falconnect/engine/https/config/io_adapter_config.dart';
+import 'package:dart_falconnect/engine/https/response_too_large_exception.dart';
 import 'package:dart_falconnect/src/engine/https/adapter/spki.dart';
 import 'package:dio/dio.dart';
 import 'package:dio/io.dart';
@@ -15,7 +16,7 @@ Object? platformAdapterBox(HttpClientConfig config) => config.ioAdapter;
 /// An adapter built from [box], an [IoAdapterConfig].
 HttpClientAdapter buildPlatformAdapter(Object box) => PinningIoAdapter(
   box as IoAdapterConfig,
-  trustAny: trustsAnyCertificate(box, assertionsEnabled: _assertionsEnabled),
+  trustAny: trustsAnyCertificate(box, assertionsEnabled: assertionsEnabled),
 );
 
 /// Diagnostics about [config]'s `ioAdapter` box. All of them when
@@ -44,7 +45,7 @@ List<String> adapterDiagnostics(
     }
   }
   if (!adapterBuilt) return messages;
-  if (trustsAnyCertificate(box, assertionsEnabled: _assertionsEnabled)) {
+  if (trustsAnyCertificate(box, assertionsEnabled: assertionsEnabled)) {
     messages.add(
       '[ioAdapter] debugTrustAnyCertificate is in effect: every '
       'certificate chain is trusted',
@@ -67,7 +68,8 @@ bool trustsAnyCertificate(
   required bool assertionsEnabled,
 }) => box.debugTrustAnyCertificate && assertionsEnabled;
 
-bool get _assertionsEnabled {
+/// Whether this process runs with assertions enabled.
+bool get assertionsEnabled {
   var enabled = false;
   assert(enabled = true, 'assert runs only when assertions are enabled');
   return enabled;
@@ -220,15 +222,18 @@ class _PinningConnector {
 
 /// dio's `IOHttpClientAdapter` on an `HttpClient` from
 /// [createIoHttpClient], reporting a pin failure as a `badCertificate`
-/// `DioException`, which `RetryInterceptor` never retries.
+/// `DioException`, which `RetryInterceptor` never retries, and a body past
+/// `maxResponseBytes` as a `badResponse` one.
 class PinningIoAdapter implements HttpClientAdapter {
   /// Creates an adapter configured by [box].
   new(IoAdapterConfig box, {required bool trustAny})
-    : _inner = IOHttpClientAdapter(
+    : _maxResponseBytes = box.maxResponseBytes,
+      _inner = IOHttpClientAdapter(
         createHttpClient: () => createIoHttpClient(box, trustAny: trustAny),
       );
 
   final IOHttpClientAdapter _inner;
+  final int? _maxResponseBytes;
 
   @override
   Future<ResponseBody> fetch(
@@ -237,7 +242,12 @@ class PinningIoAdapter implements HttpClientAdapter {
     Future<void>? cancelFuture,
   ) async {
     try {
-      return await _inner.fetch(options, requestStream, cancelFuture);
+      final body = await _inner.fetch(options, requestStream, cancelFuture);
+      final limit = _maxResponseBytes;
+      if (limit != null) {
+        body.stream = _capped(body, body.stream, options, limit);
+      }
+      return body;
     } on CertificatePinningException catch (error, stackTrace) {
       throw DioException.badCertificate(
         requestOptions: options,
@@ -248,4 +258,33 @@ class PinningIoAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) => _inner.close(force: force);
+}
+
+/// The chunks of [source], [body]'s own stream after dart:io decompressed
+/// it, until their total passes [limit]: then the stream fails and the
+/// subscription to [source] is cancelled, which closes the connection.
+Stream<Uint8List> _capped(
+  ResponseBody body,
+  Stream<Uint8List> source,
+  RequestOptions options,
+  int limit,
+) async* {
+  var total = 0;
+  await for (final chunk in source) {
+    total += chunk.length;
+    if (total > limit) {
+      throw DioException(
+        requestOptions: options,
+        type: DioExceptionType.badResponse,
+        response: Response<void>(
+          requestOptions: options,
+          statusCode: body.statusCode,
+          headers: Headers.fromMap(body.headers),
+        ),
+        error: ResponseTooLargeException(limit: limit),
+        message: 'The response body passed $limit bytes.',
+      );
+    }
+    yield chunk;
+  }
 }

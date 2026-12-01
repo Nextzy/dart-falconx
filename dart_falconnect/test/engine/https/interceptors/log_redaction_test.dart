@@ -17,7 +17,11 @@ void main() {
         'cookie',
         'proxy-authorization',
         'set-cookie',
+        'x-access-token',
         'x-api-key',
+        'x-auth-token',
+        'x-csrf-token',
+        'x-refresh-token',
       });
     });
 
@@ -27,10 +31,16 @@ void main() {
         'access_token',
         'api_key',
         'apikey',
+        'auth',
         'awsaccesskeyid',
+        'client_secret',
+        'code',
+        'id_token',
         'key',
         'password',
+        'refresh_token',
         'secret',
+        'session',
         'sig',
         'signature',
         'token',
@@ -200,4 +210,69 @@ void main() {
       expect(result.truncated, isTrue);
     });
   });
+
+  group('encodeJsonHead', () {
+    test('encodes a small value in full', () {
+      expect(encodeJsonHead({'a': 1}, 100), '{"a":1}');
+      expect(encodeJsonHead({'a': 1}, 100, indent: '  '), '{\n  "a": 1\n}');
+    });
+
+    test('stops encoding soon after the text passes the limit', () {
+      _Counted.encoded = 0;
+      final items = List.generate(100000, (_) => _Counted());
+
+      final head = encodeJsonHead(items, 64);
+
+      expect(head.length, greaterThan(64));
+      expect(head.length, lessThan(200));
+      expect(_Counted.encoded, lessThan(100));
+    });
+
+    for (final depth in [2, 3]) {
+      test('stops through $depth nested toJson levels', () {
+        _Counted.encoded = 0;
+        final items = List.generate(100000, (_) => _Nested(depth));
+
+        final head = encodeJsonHead(items, 64);
+
+        expect(head, startsWith('[{"child":'));
+        expect(head.length, greaterThan(64));
+        expect(head.length, lessThan(200));
+        expect(_Counted.encoded, lessThan(100));
+      });
+    }
+
+    test('a chunk past the limit adds only its head', () {
+      final head = encodeJsonHead('a' * 1000000, 64);
+
+      expect(head.length, 65);
+    });
+
+    test('throws for a value that has no JSON form', () {
+      expect(
+        () => encodeJsonHead([Object()], 64),
+        throwsA(isA<JsonUnsupportedObjectError>()),
+      );
+    });
+  });
+}
+
+/// Counts how many times a JSON encoder asks for its JSON form.
+class _Counted {
+  static int encoded = 0;
+
+  Object toJson() {
+    encoded++;
+    return 'item';
+  }
+}
+
+/// A model whose JSON form holds another model [depth] levels down.
+class _Nested {
+  new(this.depth);
+
+  final int depth;
+
+  Object toJson() =>
+      depth == 0 ? _Counted().toJson() : {'child': _Nested(depth - 1)};
 }

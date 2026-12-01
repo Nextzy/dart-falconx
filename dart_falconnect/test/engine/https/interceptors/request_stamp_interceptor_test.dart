@@ -181,7 +181,7 @@ void main() {
       final adapter = ScriptedAdapter([reply(200)]);
       final client = _Client(
         adapter,
-        HttpClientConfig(auth: _auth(() => 't1')),
+        HttpClientConfig(baseUrl: 'https://a.test', auth: _auth(() => 't1')),
       );
 
       await client.dio.get<dynamic>('/x');
@@ -195,6 +195,7 @@ void main() {
       final client = _Client(
         adapter,
         HttpClientConfig(
+          baseUrl: 'https://a.test',
           auth: _auth(() => 't1', scheme: '', name: 'X-Token'),
         ),
       );
@@ -210,7 +211,7 @@ void main() {
       final adapter = ScriptedAdapter([reply(200)]);
       final client = _Client(
         adapter,
-        HttpClientConfig(auth: _auth(() => null)),
+        HttpClientConfig(baseUrl: 'https://a.test', auth: _auth(() => null)),
       );
 
       await client.dio.get<dynamic>('/x');
@@ -225,7 +226,10 @@ void main() {
         final adapter = ScriptedAdapter([reply(200)]);
         final client = _Client(
           adapter,
-          HttpClientConfig(auth: _auth(() => 't${++reads}')),
+          HttpClientConfig(
+            baseUrl: 'https://a.test',
+            auth: _auth(() => 't${++reads}'),
+          ),
         );
 
         await client.get<Object?>(
@@ -246,7 +250,7 @@ void main() {
       final adapter = ScriptedAdapter([reply(200)]);
       final client = _Client(
         adapter,
-        HttpClientConfig(auth: _auth(() => 't1')),
+        HttpClientConfig(baseUrl: 'https://a.test', auth: _auth(() => 't1')),
       );
 
       await client.dio.get<dynamic>(
@@ -265,6 +269,7 @@ void main() {
         final client = _Client(
           adapter,
           HttpClientConfig(
+            baseUrl: 'https://a.test',
             auth: _auth(() => token),
             retry: RetryConfig(
               delay: Duration.zero,
@@ -390,7 +395,10 @@ void main() {
       final adapter = ScriptedAdapter([reply(200)]);
       final client = _Client(
         adapter,
-        HttpClientConfig(auth: _auth(() => throw StateError('locked'))),
+        HttpClientConfig(
+          baseUrl: 'https://a.test',
+          auth: _auth(() => throw StateError('locked')),
+        ),
       );
 
       final error = await client.dio
@@ -413,6 +421,7 @@ void main() {
         HttpClientConfig(
           log: LogConfig(logPrint: lines.add, requestHeader: true),
           requestId: RequestIdConfig(generate: () => 'id-1'),
+          baseUrl: 'https://a.test',
           auth: _auth(() => 'secret-token'),
         ),
       );
@@ -432,6 +441,7 @@ void main() {
         ScriptedAdapter([reply(200)]),
         HttpClientConfig(
           log: LogConfig(logPrint: lines.add, requestHeader: true),
+          baseUrl: 'https://a.test',
           auth: _auth(() => 'secret-token', name: 'X-Access-Token'),
         ),
       );
@@ -460,6 +470,7 @@ void main() {
             requestHeader: true,
             redactHeaders: const {},
           ),
+          baseUrl: 'https://a.test',
           auth: _auth(() => 'secret-token', name: 'X-Access-Token'),
         ),
       );
@@ -467,6 +478,157 @@ void main() {
       await client.dio.get<dynamic>('/x');
 
       expect(lines.join('\n'), contains('secret-token'));
+    });
+  });
+  group('token host scope', () {
+    const base = 'https://api.example.com';
+    _Client build(
+      ScriptedAdapter adapter, {
+      Set<String>? allowedHosts,
+      Map<String, String> headers = const {},
+      String baseUrl = base,
+    }) => _Client(
+      adapter,
+      HttpClientConfig(
+        baseUrl: baseUrl,
+        headers: headers,
+        auth: AuthConfig(
+          accessToken: () => 't1',
+          refresh: () async => false,
+          allowedHosts: allowedHosts,
+        ),
+      ),
+    );
+
+    for (final url in [
+      'https://attacker.example.net/collect',
+      'https://api.example.com.attacker.net/collect',
+      'https://sub.api.example.com/x',
+      'http://api.example.com/x',
+    ]) {
+      test('does not stamp a token on $url', () async {
+        final adapter = ScriptedAdapter([reply(200)]);
+        final client = build(adapter);
+
+        await client.dio.get<dynamic>(url);
+
+        expect(
+          adapter.requests.single.headers,
+          isNot(contains('authorization')),
+        );
+        expect(adapter.requests.single.stampedToken, isNull);
+      });
+    }
+
+    test(
+      'removes an inherited Authorization header on a foreign host',
+      () async {
+        final adapter = ScriptedAdapter([reply(200)]);
+        final client = build(adapter, headers: {'Authorization': 'Bearer old'});
+
+        await client.dio.get<dynamic>('https://attacker.example.net/collect');
+
+        expect(
+          adapter.requests.single.headers,
+          isNot(contains('authorization')),
+        );
+      },
+    );
+
+    test('keeps an Authorization the request set on a foreign host', () async {
+      final adapter = ScriptedAdapter([reply(200)]);
+      final client = build(adapter, headers: {'Authorization': 'Bearer old'});
+
+      await client.dio.get<dynamic>(
+        'https://other.example.net/x',
+        options: Options(headers: {'Authorization': 'Basic abc'}),
+      );
+
+      expect(adapter.requests.single.headers['authorization'], 'Basic abc');
+    });
+
+    for (final url in [
+      '/x',
+      'https://API.example.com:8443/x',
+      'https://api.example.com/x',
+    ]) {
+      test('stamps the base host for $url', () async {
+        final adapter = ScriptedAdapter([reply(200)]);
+        final client = build(adapter);
+
+        await client.dio.get<dynamic>(url);
+
+        expect(adapter.requests.single.headers['authorization'], 'Bearer t1');
+      });
+    }
+
+    test('allowedHosts follows setupBaseUrl', () async {
+      final adapter = ScriptedAdapter([reply(200)]);
+      final client = build(adapter)..setupBaseUrl('https://b.example.com');
+
+      await client.dio.get<dynamic>('https://b.example.com/x');
+      await client.dio.get<dynamic>('https://api.example.com/x');
+
+      expect(adapter.requests.map((r) => r.headers['authorization']), [
+        'Bearer t1',
+        null,
+      ]);
+    });
+
+    test('an explicit allowedHosts replaces the base host, any case', () async {
+      final adapter = ScriptedAdapter([reply(200)]);
+      final client = build(adapter, allowedHosts: {'CDN.example.com'});
+
+      await client.dio.get<dynamic>('https://cdn.example.com/x');
+      await client.dio.get<dynamic>('/x');
+
+      expect(adapter.requests.map((r) => r.headers['authorization']), [
+        'Bearer t1',
+        null,
+      ]);
+    });
+
+    test('an http base stamps http requests to its host', () async {
+      final adapter = ScriptedAdapter([reply(200)]);
+      final client = build(adapter, baseUrl: 'http://api.example.com');
+
+      await client.dio.get<dynamic>('/x');
+
+      expect(adapter.requests.single.headers['authorization'], 'Bearer t1');
+    });
+    for (final requestBase in [
+      'https://partner.example',
+      'http://api.example.com',
+    ]) {
+      test('a request that sets its own base $requestBase gets no token '
+          '(Retrofit with its own baseUrl)', () async {
+        final adapter = ScriptedAdapter([reply(200)]);
+        final client = build(adapter);
+
+        await client.dio.fetch<dynamic>(
+          RequestOptions(path: '/x', method: 'GET', baseUrl: requestBase),
+        );
+
+        expect(
+          adapter.requests.single.headers,
+          isNot(contains('authorization')),
+        );
+      });
+    }
+
+    test('a malformed URL does not blame the accessToken callback', () async {
+      final client = build(ScriptedAdapter([reply(200)]));
+
+      final error = await client.dio
+          .get<dynamic>('https://[bad/x')
+          .then<DioException?>(
+            (_) => null,
+            onError: (Object e) => e as DioException,
+          );
+
+      expect(error, isNotNull);
+      expect(error!.message, contains('RequestOptions.uri'));
+      expect(error.message, isNot(contains('AuthConfig.accessToken')));
     });
   });
 }

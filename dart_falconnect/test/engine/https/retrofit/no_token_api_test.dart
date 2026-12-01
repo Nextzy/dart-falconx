@@ -11,6 +11,7 @@ class _Client extends BaseHttpClient {
           ..httpClientAdapter = adapter
           ..transformer = FoldingTransformer(),
         config: HttpClientConfig(
+          baseUrl: 'https://a.test',
           auth: AuthConfig(accessToken: () => 't1', refresh: () async => false),
         ),
       );

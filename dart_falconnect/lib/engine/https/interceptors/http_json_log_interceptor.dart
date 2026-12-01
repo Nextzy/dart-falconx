@@ -165,7 +165,10 @@ class HttpJsonLogInterceptor extends Interceptor {
   /// `falconx.<side>.body` and its truncation flag; nothing for no body.
   Map<String, Object> _body(String side, Object? data) {
     if (data == null) return const {};
-    final cut = truncateUtf8(_bodyText(data), config.maxBodyBytes);
+    final cut = truncateUtf8(
+      _bodyText(data, config.maxBodyBytes),
+      config.maxBodyBytes,
+    );
     return {
       'falconx.$side.body': cut.text,
       if (cut.truncated) 'falconx.$side.body.truncated': true,
@@ -193,7 +196,7 @@ class HttpJsonLogInterceptor extends Interceptor {
     };
   }
 
-  static String _bodyText(Object data) {
+  static String _bodyText(Object data, int maxBodyBytes) {
     if (data is String) return data;
     if (data is FormData) {
       return jsonEncode({
@@ -205,8 +208,8 @@ class HttpJsonLogInterceptor extends Interceptor {
     }
     if (data is Map || data is List) {
       try {
-        return jsonEncode(data);
-        // jsonEncode wraps whatever a toJson throws in an Error.
+        return encodeJsonHead(data, maxBodyBytes);
+        // The encoder wraps whatever a toJson throws in an Error.
       } on Object {
         return data.toString();
       }

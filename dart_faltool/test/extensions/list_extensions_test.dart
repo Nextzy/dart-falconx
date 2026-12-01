@@ -3,6 +3,15 @@ import 'package:test/test.dart';
 
 void main() {
   group('FalconToolListExtensions', () {
+    test('removeNulls keeps empty strings and nested collections', () {
+      expect(<String?>['a', '', null].removeNulls(), ['a', '']);
+      final nested = <List<String>?>[
+        ['x', ''],
+        null,
+      ].removeNulls();
+      expect(nested.single, ['x', '']);
+    });
+
     test('removeNulls removes all null values', () {
       final items = [1, null, 2, null, 3];
       final cleaned = items.removeNulls();

@@ -291,10 +291,14 @@ enum NetworkErrorType {
       };
 
   /// Whether this error type represents a 4xx client error.
-  bool get isClientError => (statusCode ?? 0) >= 400 && (statusCode ?? 0) < 500;
+  bool get isClientError =>
+      this == clientError ||
+      ((statusCode ?? 0) >= 400 && (statusCode ?? 0) < 500);
 
   /// Whether this error type represents a 5xx server error.
-  bool get isServerError => (statusCode ?? 0) >= 500 && (statusCode ?? 0) < 600;
+  bool get isServerError =>
+      this == serverError ||
+      ((statusCode ?? 0) >= 500 && (statusCode ?? 0) < 600);
 }
 
 /// Base exception for all HTTP network errors, extending [CommonException] with
@@ -306,6 +310,8 @@ class NetworkException extends CommonException {
     required this.statusCode,
     super.userMessage,
     super.developerMessage,
+    super.data,
+    super.originalException,
     this.response,
     this.requestOptions,
     super.stackTrace,
@@ -323,6 +329,32 @@ class NetworkException extends CommonException {
 
   /// Optional list of nested network errors (e.g., validation sub-errors).
   final List<NetworkException>? errors;
+
+  /// Returns a copy of the same concrete type with the given fields replaced.
+  @override
+  NetworkException copyWith({
+    Object? type,
+    String? userMessage,
+    String? developerMessage,
+    Map<String, dynamic>? data,
+    Object? originalException,
+    StackTrace? stackTrace,
+    int? statusCode,
+    Response<dynamic>? response,
+    RequestOptions? requestOptions,
+    List<NetworkException>? errors,
+  }) => NetworkException(
+    type: type ?? this.type,
+    statusCode: statusCode ?? this.statusCode,
+    userMessage: userMessage ?? this.userMessage,
+    developerMessage: developerMessage ?? this.developerMessage,
+    data: data ?? this.data,
+    originalException: originalException ?? this.originalException,
+    response: response ?? this.response,
+    requestOptions: requestOptions ?? this.requestOptions,
+    stackTrace: stackTrace ?? this.stackTrace,
+    errors: errors ?? this.errors,
+  );
 
   /// Converts this exception to a [DioException] for interoperability with Dio.
   DioException toDioException({

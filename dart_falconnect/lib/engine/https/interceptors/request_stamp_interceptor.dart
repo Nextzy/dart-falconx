@@ -5,6 +5,7 @@ import 'package:dart_falconnect/engine/https/config/request_id_config.dart';
 import 'package:dart_falconnect/engine/https/extensions/use_token_extensions.dart';
 import 'package:dart_falconnect/engine/https/interceptors/auth_session.dart';
 import 'package:dart_falconnect/src/engine/https/interceptors/auth_extra.dart';
+import 'package:dart_falconnect/src/engine/https/interceptors/auth_hosts.dart';
 import 'package:dart_faltool/dart_faltool.dart' show uuid;
 import 'package:dio/dio.dart';
 
@@ -30,6 +31,10 @@ extension FalconRequestIdExtensions on RequestOptions {
 /// attempt and re-send, which then carry the current token and fresh
 /// provider values while keeping the first attempt's ID.
 ///
+/// A request to a host outside `AuthConfig.allowedHosts` carries no token,
+/// and loses an `Authorization` header that came from the configured
+/// headers.
+///
 /// A callback that throws fails the request with a `DioException` of type
 /// `unknown` whose `error` is the thrown object.
 class RequestStampInterceptor extends Interceptor {
@@ -46,7 +51,8 @@ class RequestStampInterceptor extends Interceptor {
   /// The token session; null stamps no token.
   final AuthSession? auth;
 
-  /// The client's Dio, whose `options.headers` are the configured headers.
+  /// The client's Dio: its `options.headers` are the configured headers,
+  /// and its `options.baseUrl` sets the host the token may go to.
   final Dio dio;
 
   @override
@@ -59,8 +65,10 @@ class RequestStampInterceptor extends Interceptor {
       _stampId(options);
       step = 'HttpClientConfig.headerProvider';
       await _stampProvided(options);
+      step = 'RequestOptions.uri';
+      final carriesToken = _scopeToken(options);
       step = 'AuthConfig.accessToken';
-      await _stampToken(options);
+      if (carriesToken) await _stampToken(options);
     } on Object catch (error, stackTrace) {
       handler.reject(
         DioException(
@@ -112,9 +120,23 @@ class RequestStampInterceptor extends Interceptor {
     options.extra = {...options.extra, _providedKey: written};
   }
 
-  Future<void> _stampToken(RequestOptions options) async {
+  /// Whether [options] gets a token; drops the inherited token header when
+  /// its host is not allowed.
+  bool _scopeToken(RequestOptions options) {
     final session = auth;
-    if (session == null || !options.useToken) return;
+    if (session == null || !options.useToken) return false;
+    if (session.config.allowsToken(options, baseUrl: dio.options.baseUrl)) {
+      return true;
+    }
+    final name = session.config.headerName;
+    if (options.headers[name] == dio.options.headers[name]) {
+      options.headers.remove(name);
+    }
+    return false;
+  }
+
+  Future<void> _stampToken(RequestOptions options) async {
+    final session = auth!;
     await session.waitForRefresh();
     final token = await session.config.accessToken();
     final name = session.config.headerName;

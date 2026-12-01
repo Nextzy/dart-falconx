@@ -42,13 +42,13 @@ class JsonRpcIntResult extends JsonRpcResult {
   final int data;
 }
 
-abstract class JsonRpcStringResult extends JsonRpcResult {
+class JsonRpcStringResult extends JsonRpcResult {
   const new(this.data);
 
   final String data;
 }
 
-abstract class JsonRpcBoolResult extends JsonRpcResult {
+class JsonRpcBoolResult extends JsonRpcResult {
   const new(this.data);
 
   final bool data;

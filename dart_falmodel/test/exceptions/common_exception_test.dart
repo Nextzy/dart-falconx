@@ -87,4 +87,59 @@ void main() {
       },
     );
   });
+
+  group('NetworkException.copyWith', () {
+    test('keeps the concrete type and the HTTP fields', () {
+      final options = RequestOptions(path: '/x');
+      final response = Response<dynamic>(
+        requestOptions: options,
+        statusCode: 404,
+      );
+      const inner = NetworkBadRequestException();
+      final original = NetworkNotFoundException(
+        response: response,
+        requestOptions: options,
+        errors: const [inner],
+      );
+
+      final copy = original.copyWith(userMessage: 'gone');
+
+      expect(copy, isA<NetworkNotFoundException>());
+      final network = copy as NetworkException;
+      expect(network.statusCode, 404);
+      expect(network.response, same(response));
+      expect(network.requestOptions, same(options));
+      expect(network.errors, [inner]);
+      expect(network.userMessage, 'gone');
+    });
+
+    test('keeps the timeout of a NetworkGatewayTimeoutException', () {
+      const original = NetworkGatewayTimeoutException(timeout: 30);
+
+      final copy = original.copyWith(userMessage: 'slow');
+
+      expect(copy.timeout, 30);
+    });
+
+    test('keeps data and originalException', () {
+      final cause = StateError('cause');
+      final original = NetworkNotFoundException(
+        data: const {'k': 'v'},
+        originalException: cause,
+      );
+
+      final copy = original.copyWith(userMessage: 'gone');
+
+      expect(copy.data, {'k': 'v'});
+      expect(copy.originalException, same(cause));
+    });
+
+    test('keeps the timeout of a NetworkTimeoutException', () {
+      const original = NetworkTimeoutException(timeout: Duration(seconds: 3));
+
+      final copy = original.copyWith(userMessage: 'slow');
+
+      expect(copy.timeout, const Duration(seconds: 3));
+    });
+  });
 }

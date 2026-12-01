@@ -34,7 +34,10 @@ mixin _$IoAdapterConfig {
 /// Proxyman. It takes effect only while assertions are enabled:
 /// Flutter debug builds, `dart test`, and `dart run --enable-asserts`.
 /// Release builds and `dart compile exe` ignore it. Pins still apply.
- bool get debugTrustAnyCertificate;
+ bool get debugTrustAnyCertificate;/// Most body bytes a response may hold, counted after decompression;
+/// null means no limit. A longer body fails with a `badResponse`
+/// `DioException` whose `error` is a `ResponseTooLargeException`.
+ int? get maxResponseBytes;
 /// Create a copy of IoAdapterConfig
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -46,20 +49,20 @@ $IoAdapterConfigCopyWith<IoAdapterConfig> get copyWith => _$IoAdapterConfigCopyW
 @override
 bool operator ==(Object other) {
   final _this = this as IoAdapterConfig;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is IoAdapterConfig&&(identical(other.maxConnectionsPerHost, _this.maxConnectionsPerHost) || other.maxConnectionsPerHost == _this.maxConnectionsPerHost)&&(identical(other.idleTimeout, _this.idleTimeout) || other.idleTimeout == _this.idleTimeout)&&(identical(other.proxy, _this.proxy) || other.proxy == _this.proxy)&&const DeepCollectionEquality().equals(other.pins, _this.pins)&&(identical(other.debugTrustAnyCertificate, _this.debugTrustAnyCertificate) || other.debugTrustAnyCertificate == _this.debugTrustAnyCertificate));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is IoAdapterConfig&&(identical(other.maxConnectionsPerHost, _this.maxConnectionsPerHost) || other.maxConnectionsPerHost == _this.maxConnectionsPerHost)&&(identical(other.idleTimeout, _this.idleTimeout) || other.idleTimeout == _this.idleTimeout)&&(identical(other.proxy, _this.proxy) || other.proxy == _this.proxy)&&const DeepCollectionEquality().equals(other.pins, _this.pins)&&(identical(other.debugTrustAnyCertificate, _this.debugTrustAnyCertificate) || other.debugTrustAnyCertificate == _this.debugTrustAnyCertificate)&&(identical(other.maxResponseBytes, _this.maxResponseBytes) || other.maxResponseBytes == _this.maxResponseBytes));
 }
 
 
 @override
 int get hashCode {
   final _this = this as IoAdapterConfig;
-  return Object.hash(runtimeType,_this.maxConnectionsPerHost,_this.idleTimeout,_this.proxy,const DeepCollectionEquality().hash(_this.pins),_this.debugTrustAnyCertificate);
+  return Object.hash(runtimeType,_this.maxConnectionsPerHost,_this.idleTimeout,_this.proxy,const DeepCollectionEquality().hash(_this.pins),_this.debugTrustAnyCertificate,_this.maxResponseBytes);
 }
 
 @override
 String toString() {
   final _this = this as IoAdapterConfig;
-  return 'IoAdapterConfig(maxConnectionsPerHost: ${_this.maxConnectionsPerHost}, idleTimeout: ${_this.idleTimeout}, proxy: ${_this.proxy}, pins: ${_this.pins}, debugTrustAnyCertificate: ${_this.debugTrustAnyCertificate})';
+  return 'IoAdapterConfig(maxConnectionsPerHost: ${_this.maxConnectionsPerHost}, idleTimeout: ${_this.idleTimeout}, proxy: ${_this.proxy}, pins: ${_this.pins}, debugTrustAnyCertificate: ${_this.debugTrustAnyCertificate}, maxResponseBytes: ${_this.maxResponseBytes})';
 }
 
 
@@ -70,7 +73,7 @@ abstract mixin class $IoAdapterConfigCopyWith<$Res>  {
   factory $IoAdapterConfigCopyWith(IoAdapterConfig value, $Res Function(IoAdapterConfig) _then) = _$IoAdapterConfigCopyWithImpl;
 @useResult
 $Res call({
- int? maxConnectionsPerHost, Duration idleTimeout, String? proxy, Map<String, Set<String>> pins, bool debugTrustAnyCertificate
+ int? maxConnectionsPerHost, Duration idleTimeout, String? proxy, Map<String, Set<String>> pins, bool debugTrustAnyCertificate, int? maxResponseBytes
 });
 
 
@@ -87,14 +90,15 @@ class _$IoAdapterConfigCopyWithImpl<$Res>
 
 /// Create a copy of IoAdapterConfig
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? maxConnectionsPerHost = freezed,Object? idleTimeout = null,Object? proxy = freezed,Object? pins = null,Object? debugTrustAnyCertificate = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? maxConnectionsPerHost = freezed,Object? idleTimeout = null,Object? proxy = freezed,Object? pins = null,Object? debugTrustAnyCertificate = null,Object? maxResponseBytes = freezed,}) {
   return _then(IoAdapterConfig(
 maxConnectionsPerHost: freezed == maxConnectionsPerHost ? _self.maxConnectionsPerHost : maxConnectionsPerHost // ignore: cast_nullable_to_non_nullable
 as int?,idleTimeout: null == idleTimeout ? _self.idleTimeout : idleTimeout // ignore: cast_nullable_to_non_nullable
 as Duration,proxy: freezed == proxy ? _self.proxy : proxy // ignore: cast_nullable_to_non_nullable
 as String?,pins: null == pins ? _self.pins : pins // ignore: cast_nullable_to_non_nullable
 as Map<String, Set<String>>,debugTrustAnyCertificate: null == debugTrustAnyCertificate ? _self.debugTrustAnyCertificate : debugTrustAnyCertificate // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,maxResponseBytes: freezed == maxResponseBytes ? _self.maxResponseBytes : maxResponseBytes // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 
@@ -179,10 +183,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? maxConnectionsPerHost,  Duration idleTimeout,  String? proxy,  Map<String, Set<String>> pins,  bool debugTrustAnyCertificate)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( int? maxConnectionsPerHost,  Duration idleTimeout,  String? proxy,  Map<String, Set<String>> pins,  bool debugTrustAnyCertificate,  int? maxResponseBytes)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _IoAdapterConfig() when $default != null:
-return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.pins,_that.debugTrustAnyCertificate);case _:
+return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.pins,_that.debugTrustAnyCertificate,_that.maxResponseBytes);case _:
   return orElse();
 
 }
@@ -200,10 +204,10 @@ return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? maxConnectionsPerHost,  Duration idleTimeout,  String? proxy,  Map<String, Set<String>> pins,  bool debugTrustAnyCertificate)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( int? maxConnectionsPerHost,  Duration idleTimeout,  String? proxy,  Map<String, Set<String>> pins,  bool debugTrustAnyCertificate,  int? maxResponseBytes)  $default,) {final _that = this;
 switch (_that) {
 case _IoAdapterConfig():
-return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.pins,_that.debugTrustAnyCertificate);case _:
+return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.pins,_that.debugTrustAnyCertificate,_that.maxResponseBytes);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -220,10 +224,10 @@ return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? maxConnectionsPerHost,  Duration idleTimeout,  String? proxy,  Map<String, Set<String>> pins,  bool debugTrustAnyCertificate)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( int? maxConnectionsPerHost,  Duration idleTimeout,  String? proxy,  Map<String, Set<String>> pins,  bool debugTrustAnyCertificate,  int? maxResponseBytes)?  $default,) {final _that = this;
 switch (_that) {
 case _IoAdapterConfig() when $default != null:
-return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.pins,_that.debugTrustAnyCertificate);case _:
+return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.pins,_that.debugTrustAnyCertificate,_that.maxResponseBytes);case _:
   return null;
 
 }
@@ -235,7 +239,7 @@ return $default(_that.maxConnectionsPerHost,_that.idleTimeout,_that.proxy,_that.
 
 
 class _IoAdapterConfig extends IoAdapterConfig {
-  const _IoAdapterConfig({this.maxConnectionsPerHost, this.idleTimeout = const Duration(seconds: 3), this.proxy,  Map<String, Set<String>> pins = const <String, Set<String>>{}, this.debugTrustAnyCertificate = false}): _pins = pins,super._();
+  const _IoAdapterConfig({this.maxConnectionsPerHost, this.idleTimeout = const Duration(seconds: 3), this.proxy,  Map<String, Set<String>> pins = const <String, Set<String>>{}, this.debugTrustAnyCertificate = false, this.maxResponseBytes}): _pins = pins,super._();
   
 
 /// Most open connections to one host; null means no limit. Requests
@@ -273,6 +277,10 @@ class _IoAdapterConfig extends IoAdapterConfig {
 /// Flutter debug builds, `dart test`, and `dart run --enable-asserts`.
 /// Release builds and `dart compile exe` ignore it. Pins still apply.
 @override@JsonKey() final  bool debugTrustAnyCertificate;
+/// Most body bytes a response may hold, counted after decompression;
+/// null means no limit. A longer body fails with a `badResponse`
+/// `DioException` whose `error` is a `ResponseTooLargeException`.
+@override final  int? maxResponseBytes;
 
 /// Create a copy of IoAdapterConfig
 /// with the given fields replaced by the non-null parameter values.
@@ -284,18 +292,18 @@ _$IoAdapterConfigCopyWith<_IoAdapterConfig> get copyWith => __$IoAdapterConfigCo
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IoAdapterConfig&&(identical(other.maxConnectionsPerHost, maxConnectionsPerHost) || other.maxConnectionsPerHost == maxConnectionsPerHost)&&(identical(other.idleTimeout, idleTimeout) || other.idleTimeout == idleTimeout)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&const DeepCollectionEquality().equals(other.pins, _pins)&&(identical(other.debugTrustAnyCertificate, debugTrustAnyCertificate) || other.debugTrustAnyCertificate == debugTrustAnyCertificate));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _IoAdapterConfig&&(identical(other.maxConnectionsPerHost, maxConnectionsPerHost) || other.maxConnectionsPerHost == maxConnectionsPerHost)&&(identical(other.idleTimeout, idleTimeout) || other.idleTimeout == idleTimeout)&&(identical(other.proxy, proxy) || other.proxy == proxy)&&const DeepCollectionEquality().equals(other.pins, _pins)&&(identical(other.debugTrustAnyCertificate, debugTrustAnyCertificate) || other.debugTrustAnyCertificate == debugTrustAnyCertificate)&&(identical(other.maxResponseBytes, maxResponseBytes) || other.maxResponseBytes == maxResponseBytes));
 }
 
 
 @override
 int get hashCode {
-    return Object.hash(runtimeType,maxConnectionsPerHost,idleTimeout,proxy,const DeepCollectionEquality().hash(_pins),debugTrustAnyCertificate);
+    return Object.hash(runtimeType,maxConnectionsPerHost,idleTimeout,proxy,const DeepCollectionEquality().hash(_pins),debugTrustAnyCertificate,maxResponseBytes);
 }
 
 @override
 String toString() {
-    return 'IoAdapterConfig(maxConnectionsPerHost: $maxConnectionsPerHost, idleTimeout: $idleTimeout, proxy: $proxy, pins: $pins, debugTrustAnyCertificate: $debugTrustAnyCertificate)';
+    return 'IoAdapterConfig(maxConnectionsPerHost: $maxConnectionsPerHost, idleTimeout: $idleTimeout, proxy: $proxy, pins: $pins, debugTrustAnyCertificate: $debugTrustAnyCertificate, maxResponseBytes: $maxResponseBytes)';
 }
 
 
@@ -306,7 +314,7 @@ abstract mixin class _$IoAdapterConfigCopyWith<$Res> implements $IoAdapterConfig
   factory _$IoAdapterConfigCopyWith(_IoAdapterConfig value, $Res Function(_IoAdapterConfig) _then) = __$IoAdapterConfigCopyWithImpl;
 @override @useResult
 $Res call({
- int? maxConnectionsPerHost, Duration idleTimeout, String? proxy, Map<String, Set<String>> pins, bool debugTrustAnyCertificate
+ int? maxConnectionsPerHost, Duration idleTimeout, String? proxy, Map<String, Set<String>> pins, bool debugTrustAnyCertificate, int? maxResponseBytes
 });
 
 
@@ -323,14 +331,15 @@ class __$IoAdapterConfigCopyWithImpl<$Res>
 
 /// Create a copy of IoAdapterConfig
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? maxConnectionsPerHost = freezed,Object? idleTimeout = null,Object? proxy = freezed,Object? pins = null,Object? debugTrustAnyCertificate = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? maxConnectionsPerHost = freezed,Object? idleTimeout = null,Object? proxy = freezed,Object? pins = null,Object? debugTrustAnyCertificate = null,Object? maxResponseBytes = freezed,}) {
   return _then(_IoAdapterConfig(
 maxConnectionsPerHost: freezed == maxConnectionsPerHost ? _self.maxConnectionsPerHost : maxConnectionsPerHost // ignore: cast_nullable_to_non_nullable
 as int?,idleTimeout: null == idleTimeout ? _self.idleTimeout : idleTimeout // ignore: cast_nullable_to_non_nullable
 as Duration,proxy: freezed == proxy ? _self.proxy : proxy // ignore: cast_nullable_to_non_nullable
 as String?,pins: null == pins ? _self._pins : pins // ignore: cast_nullable_to_non_nullable
 as Map<String, Set<String>>,debugTrustAnyCertificate: null == debugTrustAnyCertificate ? _self.debugTrustAnyCertificate : debugTrustAnyCertificate // ignore: cast_nullable_to_non_nullable
-as bool,
+as bool,maxResponseBytes: freezed == maxResponseBytes ? _self.maxResponseBytes : maxResponseBytes // ignore: cast_nullable_to_non_nullable
+as int?,
   ));
 }
 

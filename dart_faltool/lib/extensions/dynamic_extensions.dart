@@ -2,7 +2,10 @@ import 'package:dart_faltool/src/src.dart';
 
 final _hhmmssPattern = RegExp(r'^(\d{1,2}):(\d{2}):(\d{2})$');
 
-Never _throwFormatException(dynamic value, String targetType) {
+/// 2^63, the first magnitude a signed 64-bit integer cannot hold.
+const _int64Bound = 9223372036854775808.0;
+
+Never _throwFormatException(Object? value, String targetType) {
   throw FormatException(
     "Cannot convert '$value' (${value.runtimeType}) to $targetType",
   );
@@ -10,18 +13,22 @@ Never _throwFormatException(dynamic value, String targetType) {
 
 // ── Private coerce functions (null on failure, never throw) ────────────────
 
-String? _coerceToString(dynamic value) => value?.toString();
+String? _coerceToString(Object? value) => value?.toString();
 
-int? _coerceToInt(dynamic value) {
-  if (value is int) return value;
-  if (value is num) return value.toInt();
+int? _coerceToInt(Object? value) {
+  if (value is num) {
+    if (!value.isFinite || value >= _int64Bound || value < -_int64Bound) {
+      return null;
+    }
+    return value.toInt();
+  }
   if (value is String) return int.tryParse(value);
   if (value is bool) return value ? 1 : 0;
-  if (value is BigInt) return value.toInt();
+  if (value is BigInt) return value.isValidInt ? value.toInt() : null;
   return null;
 }
 
-double? _coerceToDouble(dynamic value) {
+double? _coerceToDouble(Object? value) {
   if (value is double) return value;
   if (value is num) return value.toDouble();
   if (value is String) return double.tryParse(value);
@@ -30,14 +37,14 @@ double? _coerceToDouble(dynamic value) {
   return null;
 }
 
-num? _coerceToNum(dynamic value) {
+num? _coerceToNum(Object? value) {
   if (value is num) return value;
   if (value is String) return num.tryParse(value);
   if (value is bool) return value ? 1 : 0;
   return null;
 }
 
-bool? _coerceToBool(dynamic value) {
+bool? _coerceToBool(Object? value) {
   if (value is bool) return value;
   if (value is num) return value != 0;
   if (value is String) {
@@ -48,28 +55,28 @@ bool? _coerceToBool(dynamic value) {
   return null;
 }
 
-BigInt? _coerceToBigInt(dynamic value) {
+BigInt? _coerceToBigInt(Object? value) {
   if (value is BigInt) return value;
   if (value is int) return BigInt.from(value);
   if (value is String) return BigInt.tryParse(value);
   return null;
 }
 
-BigDecimal? _coerceToBigDecimal(dynamic value) {
+BigDecimal? _coerceToBigDecimal(Object? value) {
   if (value is BigDecimal) return value;
   if (value is num) return BigDecimal.tryParse(value.toString());
   if (value is String) return BigDecimal.tryParse(value);
   return null;
 }
 
-DateTime? _coerceToDateTime(dynamic value) {
+DateTime? _coerceToDateTime(Object? value) {
   if (value is DateTime) return value;
   if (value is int) return DateTime.fromMillisecondsSinceEpoch(value);
   if (value is String) return DateTime.tryParse(value);
   return null;
 }
 
-Duration? _coerceToDuration(dynamic value) {
+Duration? _coerceToDuration(Object? value) {
   if (value is Duration) return value;
   if (value is int) return Duration(milliseconds: value);
   if (value is String) {
@@ -87,7 +94,7 @@ Duration? _coerceToDuration(dynamic value) {
   return null;
 }
 
-List<dynamic>? _coerceToList(dynamic value) {
+List<dynamic>? _coerceToList(Object? value) {
   if (value is List) return List<dynamic>.from(value);
   if (value is String) {
     try {
@@ -100,12 +107,12 @@ List<dynamic>? _coerceToList(dynamic value) {
   return null;
 }
 
-Map<String, dynamic>? _coerceToMap(dynamic value) {
-  if (value is Map) return Map<String, dynamic>.from(value);
+Map<String, dynamic>? _coerceToMap(Object? value) {
+  if (value is Map) return _stringKeyed(value);
   if (value is String) {
     try {
       final decoded = json.decode(value);
-      if (decoded is Map) return Map<String, dynamic>.from(decoded);
+      if (decoded is Map) return _stringKeyed(decoded);
     } on FormatException {
       return null;
     }
@@ -113,13 +120,20 @@ Map<String, dynamic>? _coerceToMap(dynamic value) {
   return null;
 }
 
+Map<String, dynamic>? _stringKeyed(Map<Object?, Object?> map) =>
+    map.keys.every((key) => key is String)
+    ? Map<String, dynamic>.from(map)
+    : null;
+
 // ── Extension ──────────────────────────────────────────────────────────────
 
-/// Extension methods for type-coercion on dynamic values.
+/// Extension methods for type-coercion on [Object] values.
 ///
 /// Each target type offers three access patterns: a throwing getter (`asT`),
 /// a nullable getter (`asTOrNull`), and a default-value method (`asTOr`).
-extension FalconDynamicTypeCastExtension on dynamic {
+/// Dart never applies an extension to a `dynamic` receiver; cast it first,
+/// for example `(json['n'] as Object?).asInt`.
+extension FalconDynamicTypeCastExtension on Object? {
   // ── String ──────────────────────────────────────────────
 
   /// Coerces to [String], throwing [FormatException] if not possible.
@@ -176,9 +190,7 @@ extension FalconDynamicTypeCastExtension on dynamic {
   /// Coerces to [bool], returning `null` if not possible.
   bool? get asBoolOrNull => _coerceToBool(this);
 
-  // The default value matches the return type — positional is idiomatic here.
   /// Coerces to [bool], returning [defaultValue] if not possible.
-  // ignore: avoid_positional_boolean_parameters
   bool asBoolOr(bool defaultValue) => _coerceToBool(this) ?? defaultValue;
 
   // ── BigInt ──────────────────────────────────────────────

@@ -118,9 +118,9 @@ extension DartFalconnectHttpFutureRpcResponseExtensions<
 
   /// Recovers from a [DioException] with the result [f] returns.
   ///
-  /// The recovered response carries the request's id, or 0 when the
-  /// request body holds none. A null [f], a null result, or an error that
-  /// is not a [DioException] rethrows the original error.
+  /// The recovered response carries the request's `int` or `String` id, or
+  /// 0 when the request body holds none. A null [f], a null result, or an
+  /// error that is not a [DioException] rethrows the original error.
   Future<JsonRpcResponse<RESULT>> catchWhenError(
     RESULT? Function(DioException exception, StackTrace? stackTrace)? f,
   ) {
@@ -141,10 +141,14 @@ extension DartFalconnectHttpFutureRpcResponseExtensions<
   }
 }
 
-int _requestId(RequestOptions options) {
+Object _requestId(RequestOptions options) {
   final body = options.data;
-  if (body is Map && body['id'] is int) return body['id'] as int;
-  return 0;
+  final id = body is Map ? body['id'] : null;
+  return switch (id) {
+    final int id => id,
+    final String id => id,
+    _ => 0,
+  };
 }
 
 /// Extensions on `Future<HttpResponse<T>>` for unwrapping and error recovery.

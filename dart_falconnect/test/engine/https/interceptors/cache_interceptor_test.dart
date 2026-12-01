@@ -20,10 +20,11 @@ class _ResponseSpy extends Interceptor {
 
 /// A memory store whose reads or writes fail, as a full disk would.
 class _BrokenStore extends MemCacheStore {
-  new({this.failGet = false, this.failSet = false});
+  new({this.failGet = false, this.failSet = false, this.failDelete = false});
 
   final bool failGet;
   final bool failSet;
+  final bool failDelete;
 
   @override
   Future<CacheResponse?> get(String key) =>
@@ -32,6 +33,11 @@ class _BrokenStore extends MemCacheStore {
   @override
   Future<void> set(CacheResponse response) =>
       failSet ? Future.error(StateError('disk full')) : super.set(response);
+
+  @override
+  Future<void> delete(String key, {bool staleOnly = false}) => failDelete
+      ? Future.error(StateError('disk full'))
+      : super.delete(key, staleOnly: staleOnly);
 }
 
 /// A streaming store whose streamed reads fail; the library reads a
@@ -490,6 +496,31 @@ void main() {
       );
     });
 
+    test('a store that fails to delete a superseded entry still hands over '
+        'the response, and says so without the query', () async {
+      final lines = <String>[];
+      final dio = _dio(
+        ScriptedAdapter([
+          reply(200, headers: {'set-cookie': 'a=b'}),
+        ]),
+        [
+          CacheInterceptor(
+            config: CacheConfig(store: _BrokenStore(failDelete: true)),
+            logPrint: lines.add,
+          ),
+        ],
+      );
+
+      final response = await dio.get<dynamic>('/x?token=secret');
+
+      expect(response.statusCode, 200);
+      expect(
+        lines.last,
+        '[CacheInterceptor] Could not drop GET a.test/x '
+        'after StateError',
+      );
+    });
+
     test('a streaming store keeps streaming, and its failure is '
         'reported', () async {
       final lines = <String>[];
@@ -594,6 +625,166 @@ void main() {
         expect(outcomes.every((o) => o is Response), isTrue);
         expect(adapter.requests, hasLength(3));
       });
+    });
+  });
+
+  group('never stores a response that leaks between users', () {
+    for (final (name, headers) in [
+      ('sets a cookie', {'set-cookie': 'session=ALICE'}),
+      ('sets a cookie2', {'set-cookie2': 'session=ALICE'}),
+      ('varies on a header outside keyHeaders', {'vary': 'X-Tenant'}),
+      ('varies on a listed and an unlisted header', {'vary': 'Cookie, X-Id'}),
+    ]) {
+      test('skips the store when the response $name', () async {
+        final adapter = ScriptedAdapter([
+          reply(
+            200,
+            headers: {'cache-control': 'private, max-age=300', ...headers},
+          ),
+        ]);
+        final dio = _dio(adapter, [CacheInterceptor()]);
+
+        final first = await dio.get<dynamic>('/me');
+        await dio.get<dynamic>('/me');
+
+        expect(first.statusCode, 200);
+        expect(adapter.requests, hasLength(2));
+      });
+    }
+
+    test(
+      'stores when Vary names only accept-encoding or key headers',
+      () async {
+        final adapter = ScriptedAdapter([
+          reply(
+            200,
+            headers: {
+              'cache-control': 'max-age=300',
+              'vary': 'Accept-Encoding, Authorization',
+            },
+          ),
+        ]);
+        final dio = _dio(adapter, [CacheInterceptor()]);
+
+        await dio.get<dynamic>('/x');
+        await dio.get<dynamic>('/x');
+
+        expect(adapter.requests, hasLength(1));
+      },
+    );
+
+    test(
+      'skips the store on Vary: * even when cacheFor forces the cache',
+      () async {
+        final adapter = ScriptedAdapter([
+          reply(200, headers: {'vary': '*'}),
+        ]);
+        final dio = _dio(adapter, [CacheInterceptor()]);
+        final forced = Options()..cacheFor = const Duration(minutes: 5);
+
+        await dio.get<dynamic>('/x', options: forced);
+        await dio.get<dynamic>('/x', options: forced);
+
+        expect(adapter.requests, hasLength(2));
+      },
+    );
+
+    test('a skipped response drops the entry it supersedes', () async {
+      final adapter = ScriptedAdapter([
+        _cacheable(),
+        reply(
+          200,
+          headers: {'cache-control': 'max-age=60', 'set-cookie': 'a=b'},
+        ),
+      ]);
+      final dio = _dio(adapter, [CacheInterceptor()]);
+
+      await dio.get<dynamic>('/rates');
+      await dio.get<dynamic>(
+        '/rates',
+        options: Options()..cachePolicy = CachePolicy.refresh,
+      );
+      final after = await dio.get<dynamic>('/rates');
+
+      expect(after.isCacheHit, isFalse);
+      expect(adapter.requests, hasLength(3));
+    });
+
+    test('compares keyHeaders trimmed, as the key reads them', () async {
+      final adapter = ScriptedAdapter([
+        reply(
+          200,
+          headers: {'cache-control': 'max-age=60', 'vary': 'X-Tenant'},
+        ),
+      ]);
+      final dio = _dio(adapter, [
+        CacheInterceptor(config: const CacheConfig(keyHeaders: {'X-Tenant '})),
+      ]);
+
+      await dio.get<dynamic>(
+        '/x',
+        options: Options(headers: {'x-tenant': 'a'}),
+      );
+      await dio.get<dynamic>(
+        '/x',
+        options: Options(headers: {'x-tenant': 'b'}),
+      );
+
+      expect(adapter.requests, hasLength(2));
+    });
+
+    test(
+      'a 304 that sets a cookie still answers with the stored body',
+      () async {
+        final adapter = ScriptedAdapter([
+          reply(200, headers: {'cache-control': 'max-age=0', 'etag': '"v1"'}),
+          reply(304, headers: {'set-cookie': 'a=b'}),
+        ]);
+        final dio = _dio(adapter, [CacheInterceptor()]);
+
+        final first = await dio.get<dynamic>('/x');
+        final revalidated = await dio.get<dynamic>('/x');
+
+        expect(revalidated.statusCode, 200);
+        expect(revalidated.data, first.data);
+      },
+    );
+
+    test(
+      'a noCache response that sets a cookie still drops the entry',
+      () async {
+        final adapter = ScriptedAdapter([
+          _cacheable(),
+          reply(200, headers: {'set-cookie': 'a=b'}),
+        ]);
+        final dio = _dio(adapter, [CacheInterceptor()]);
+
+        await dio.get<dynamic>('/x');
+        await dio.get<dynamic>(
+          '/x',
+          options: Options()..cachePolicy = CachePolicy.noCache,
+        );
+        final after = await dio.get<dynamic>('/x');
+
+        expect(after.isCacheHit, isFalse);
+        expect(adapter.requests, hasLength(3));
+      },
+    );
+
+    test('keys by cookie by default', () async {
+      final adapter = ScriptedAdapter([_cacheable()]);
+      final dio = _dio(adapter, [CacheInterceptor()]);
+
+      await dio.get<dynamic>(
+        '/me',
+        options: Options(headers: {'cookie': 'session=A'}),
+      );
+      await dio.get<dynamic>(
+        '/me',
+        options: Options(headers: {'cookie': 'session=B'}),
+      );
+
+      expect(adapter.requests, hasLength(2));
     });
   });
 }

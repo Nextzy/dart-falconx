@@ -11,7 +11,13 @@ _JsonRpcError _$JsonRpcErrorFromJson(Map<String, dynamic> json) =>
       final val = _JsonRpcError(
         category: $checkedConvert(
           'category',
-          (v) => $enumDecode(_$JsonRpcErrorCategoryEnumMap, v),
+          (v) =>
+              $enumDecodeNullable(
+                _$JsonRpcErrorCategoryEnumMap,
+                v,
+                unknownValue: JsonRpcErrorCategory.UNKNOWN,
+              ) ??
+              JsonRpcErrorCategory.UNKNOWN,
         ),
         code: $checkedConvert('code', (v) => v as String),
         userMessage: $checkedConvert('userMessage', (v) => v as String?),
@@ -19,7 +25,7 @@ _JsonRpcError _$JsonRpcErrorFromJson(Map<String, dynamic> json) =>
           'developerMessage',
           (v) => v as String?,
         ),
-        data: $checkedConvert('data', (v) => v as Map<String, dynamic>?),
+        data: $checkedConvert('data', (v) => v),
       );
       return val;
     });

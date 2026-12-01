@@ -725,6 +725,7 @@ void main() {
             rateLimit: const RateLimitConfig.pauseOnly(),
             retry: const RetryConfig(),
             requestId: const RequestIdConfig(),
+            baseUrl: 'https://a.test',
             auth: auth(),
           ),
         );
@@ -754,6 +755,7 @@ void main() {
                 HttpClientConfig(
                   requestId: withId ? const RequestIdConfig() : null,
                   headerProvider: withProvider ? (_) => const {} : null,
+                  baseUrl: 'https://a.test',
                   auth: withAuth ? auth() : null,
                 ),
               );
@@ -779,7 +781,7 @@ void main() {
     test('an unchanged auth box keeps its session; new closures build a new '
         'one', () {
       final client = _Client(ScriptedAdapter([reply(200)]))
-        ..configure(HttpClientConfig(auth: auth()));
+        ..configure(HttpClientConfig(baseUrl: 'https://a.test', auth: auth()));
       RequestStampInterceptor stamp() =>
           client.interceptors.whereType<RequestStampInterceptor>().single;
       TokenRefreshInterceptor refresh() =>
@@ -813,6 +815,7 @@ void main() {
       final client = _Client(adapter)
         ..configure(
           HttpClientConfig(
+            baseUrl: 'https://a.test',
             auth: AuthConfig(
               accessToken: () => token,
               refresh: () async {

@@ -47,7 +47,7 @@ extension FalconToolStreamExtension<T> on Stream<T> {
     return asyncMap(convert);
   }
 
-  /// Combines events with their index.
+  /// Combines events with their index, counting from zero for each listener.
   ///
   /// Example:
   /// ```dart
@@ -55,66 +55,23 @@ extension FalconToolStreamExtension<T> on Stream<T> {
   /// final indexed = letters.indexed(); // (0, 'a'), (1, 'b'), (2, 'c')
   /// ```
   Stream<(int, T)> indexed() {
-    var index = 0;
-    return map((event) => (index++, event));
+    return Stream<(int, T)>.multi((controller) {
+      var index = 0;
+      final subscription = listen(
+        (event) => controller.add((index++, event)),
+        onError: controller.addError,
+        onDone: controller.close,
+      );
+      controller
+        ..onPause = subscription.pause
+        ..onResume = subscription.resume
+        ..onCancel = subscription.cancel;
+    }, isBroadcast: isBroadcast);
   }
 
   // Note: retryWhen method is provided by RxDart
   // Use: stream.retryWhen((error, attempt) =>
   //   Stream.value(null).delay(Duration(seconds: attempt)))
-
-  /// Combines the latest values from two streams.
-  ///
-  /// Example:
-  /// ```dart
-  /// final stream1 = Stream.periodic(Duration(seconds: 1), (i) => i);
-  /// final stream2 = Stream.periodic(Duration(seconds: 2), (i) => i * 10);
-  /// final combined = stream1.combineLatest(stream2, (a, b) => a + b);
-  /// ```
-  Stream<R> combineLatest<S, R>(
-    Stream<S> other,
-    R Function(T a, S b) combiner,
-  ) {
-    final controller = StreamController<R>.broadcast(sync: true);
-
-    T? latestFirst;
-    S? latestSecond;
-    var hasFirst = false;
-    var hasSecond = false;
-
-    void tryEmit() {
-      if (hasFirst && hasSecond) {
-        controller.add(combiner(latestFirst as T, latestSecond as S));
-      }
-    }
-
-    final subscription1 = listen(
-      (event) {
-        latestFirst = event;
-        hasFirst = true;
-        tryEmit();
-      },
-      onError: controller.addError,
-      onDone: controller.close,
-    );
-
-    final subscription2 = other.listen(
-      (event) {
-        latestSecond = event;
-        hasSecond = true;
-        tryEmit();
-      },
-      onError: controller.addError,
-      onDone: controller.close,
-    );
-
-    controller.onCancel = () {
-      unawaited(subscription1.cancel());
-      unawaited(subscription2.cancel());
-    };
-
-    return controller.stream;
-  }
 
   /// Takes events while a condition is true.
   ///

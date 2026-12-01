@@ -1,5 +1,7 @@
 import 'package:dart_faltool/src/src.dart';
 
+bool _isHighSurrogate(int codeUnit) => codeUnit >= 0xD800 && codeUnit <= 0xDBFF;
+
 /// Extension methods for String formatting and case conversions.
 ///
 /// Provides case conversion utilities (camelCase, snake_case, PascalCase,
@@ -21,7 +23,10 @@ extension FalconToolStringFormatExtension on String {
       (match) => '${match[1]}_${match[2]}',
     );
 
-    final words = normalized.split(RegExp(r'[_\-\s]+'));
+    final words = normalized
+        .split(RegExp(r'[_\-\s]+'))
+        .where((word) => word.isNotEmpty)
+        .toList();
     if (words.isEmpty) return toLowerCase();
 
     return words.first.toLowerCase() +
@@ -39,7 +44,7 @@ extension FalconToolStringFormatExtension on String {
     return replaceAllMapped(
       RegExp('[A-Z]'),
       (match) => '_${match.group(0)!.toLowerCase()}',
-    ).replaceAll(RegExp('^_'), '').replaceAll(RegExp(r'[\s\-]+'), '_');
+    ).replaceAll(RegExp(r'[\s\-_]+'), '_').replaceAll(RegExp(r'^_+|_+$'), '');
   }
 
   /// Converts the string to PascalCase.
@@ -98,9 +103,12 @@ extension FalconToolStringFormatExtension on String {
   /// ```
   String truncate(int? length, {String ellipsis = '...'}) {
     if (length == null) return this;
+    if (length <= 0) return '';
     if (this.length <= length) return this;
     if (length <= ellipsis.length) return ellipsis.substring(0, length);
-    return substring(0, length - ellipsis.length) + ellipsis;
+    var cut = length - ellipsis.length;
+    if (_isHighSurrogate(codeUnitAt(cut - 1))) cut--;
+    return substring(0, cut) + ellipsis;
   }
 
   /// Masks a phone number, showing only the first [prefixLength] and
@@ -116,7 +124,7 @@ extension FalconToolStringFormatExtension on String {
   /// Example:
   /// ```dart
   /// '0891234567'.maskPhoneNumber(); // '08******67'
-  /// '+66891234567'.maskPhoneNumber(); // '+66********67'
+  /// '+66891234567'.maskPhoneNumber(); // '+66*******67'
   /// '089-123-4567'.maskPhoneNumber(); // '08******67'
   /// '0891234567'.maskPhoneNumber(prefixLength: 3, suffixLength: 4); // '089***4567'
   /// ```
@@ -149,7 +157,7 @@ extension FalconToolStringFormatExtension on String {
   /// 'user@example.com'.maskEmail(); // 'us**@example.com'
   /// 'john.doe@gmail.com'.maskEmail(); // 'jo******@gmail.com'
   /// 'a@example.com'.maskEmail(); // '*@example.com'
-  /// 'ab@example.com'.maskEmail(visibleChars: 3); // 'ab@example.com'
+  /// 'ab@example.com'.maskEmail(visibleChars: 3); // '**@example.com'
   /// ```
   String maskEmail({int visibleChars = 2, String maskChar = '*'}) {
     final atIndex = indexOf('@');

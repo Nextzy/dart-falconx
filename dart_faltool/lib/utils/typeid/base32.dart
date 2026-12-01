@@ -108,7 +108,7 @@ class Base32 {
 
     // Validate all characters are valid base32 characters
     for (final charCode in v) {
-      if (dec[charCode] == 0xFF) {
+      if (charCode >= dec.length || dec[charCode] == 0xFF) {
         throw const FormatException('Invalid base32 character');
       }
     }

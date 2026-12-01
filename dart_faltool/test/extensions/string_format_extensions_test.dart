@@ -4,6 +4,21 @@ import 'package:test/test.dart';
 void main() {
   group('FalconToolStringFormatExtension', () {
     group('Case Conversions', () {
+      test('case conversions collapse separators and respect leading case', () {
+        expect('Hello World'.toSnakeCase(), 'hello_world');
+        expect('hello_World'.toSnakeCase(), 'hello_world');
+        expect('Hello World'.toKebabCase(), 'hello-world');
+        expect('_hello_world'.toCamelCase(), 'helloWorld');
+        expect(' hello world'.toCamelCase(), 'helloWorld');
+      });
+
+      test('truncate handles negative length and surrogate pairs', () {
+        expect('Hello'.truncate(-1), '');
+        final cut = 'abcd\u{1F600}efgh'.truncate(8);
+        expect(cut, 'abcd...');
+        expect('abc\u{1F600}efgh'.truncate(8), 'abc\u{1F600}...');
+      });
+
       test('toCamelCase converts to camelCase', () {
         expect('hello_world'.toCamelCase(), 'helloWorld');
         expect('HELLO-WORLD'.toCamelCase(), 'helloWorld');

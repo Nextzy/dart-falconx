@@ -19,6 +19,9 @@ typedef AuthFailedCallback = FutureOr<void> Function(DioException error);
 ///
 /// The app owns the token: [accessToken] reads it and [refresh] renews it.
 /// After a refresh, the client reads the new token through [accessToken].
+///
+/// The token goes only to [allowedHosts], and never over plain `http`
+/// unless the client's base URL is `http`.
 @freezed
 abstract class AuthConfig with _$AuthConfig {
   /// Creates access token settings.
@@ -35,6 +38,13 @@ abstract class AuthConfig with _$AuthConfig {
     /// Called once per failed refresh, and when a re-sent request gets a
     /// 401 again. Not awaited; an error it throws goes to the diagnostics.
     AuthFailedCallback? onAuthFailed,
+
+    /// Host names, such as `api.example.com`, that may receive the token;
+    /// no scheme, no port, matched exactly and in any case. Null means the
+    /// host of the client's own base URL (`dio.options.baseUrl`), which
+    /// `setupBaseUrl` moves. Never empty.
+    /// A request to any other host carries no token and never refreshes.
+    Set<String>? allowedHosts,
 
     /// Header that carries the token. A `BaseHttpClient` redacts it in both
     /// logs and keys the cache by it wherever it does so for `authorization`.

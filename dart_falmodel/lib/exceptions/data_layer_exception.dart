@@ -22,7 +22,7 @@ class DataLayerException extends CommonException {
     String? userMessage,
     String? developerMessage,
     Map<String, dynamic>? data,
-    Exception? originalException,
+    Object? originalException,
     StackTrace? stackTrace,
   }) => DataLayerException(
     type: type ?? this.type,
