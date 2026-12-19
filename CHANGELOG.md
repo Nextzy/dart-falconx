@@ -1,5 +1,19 @@
 # Changelog
 
+## 3.0.1
+
+### Breaking
+
+- `dart_faltool` re-exports `hashlib` 4.2.4 (was 2.4.4), whose API changed: `pbkdf2`, `.pbkdf2`, and `scrypt` require their work factor, `HashRegistry` and `BlockHashRegistry` are gone, and most algorithm classes are `final`. Every `encoding` parameter takes a `Charset`, so pass `Codecs.latin1` where you passed `latin1`. hashlib's changelog from 3.0.0 to 4.2.4 lists the rest.
+- `String.hashSha256()` hashes the string as UTF-8. ASCII input gives the same hash as before; non-ASCII input gives a new one. To check a hash stored by 3.0.0 or earlier, compare it with `sha256.convert(s.codeUnits).hex()`.
+- Every package requires Dart 3.14.0 or newer.
+
+### Changed
+
+- Dependencies upgraded: `hashlib` 4.2.4, `http_parser` 4.1.3, `test` 1.34.0, `build_runner` 2.17.2, `retrofit_generator` 10.3.4, `very_good_analysis` 11.1.0, `melos` 8.11.1.
+- `dart_faltool` also exports hashlib's `Charset` and `Codecs`.
+- A `Retry-After` date in RFC 850 form reads its two-digit year by the RFC 9110 50-year rule, from `http_parser` 4.1.3. Every such year used to read as 19xx.
+
 ## 3.0.0
 
 ### Breaking
