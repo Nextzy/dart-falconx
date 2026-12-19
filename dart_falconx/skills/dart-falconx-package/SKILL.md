@@ -17,7 +17,7 @@ dependencies:
       ref: <latest_tag>              # see `git ls-remote --tags`
       path: dart_falconx             # dart_falconnect / dart_falmodel / dart_faltool
 environment:
-  sdk: ">=3.13.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 ```
 
 Each package brings the packages it depends on: `dart_falconnect` brings `dart_falmodel` and `dart_faltool`, and `dart_falmodel` brings `dart_faltool`. Listing `dart_falmodel` or `dart_faltool` alone needs 2.3.0 or newer; earlier releases resolve only through `dart_falconx` or `dart_falconnect`.

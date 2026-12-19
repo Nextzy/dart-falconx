@@ -221,7 +221,7 @@ extension FalconToolNullableObject<T> on T? {
   /// String? cachedValue = cache.get('key');
   /// Future<String?> futureValue = cachedValue.toFuture();
   /// ```
-  Future<T?> toFuture() => Future.value(this);
+  Future<T?> toFuture() => Future.syncValue(this);
 
   /// Converts the nullable value to a successful Future or a failed one
   /// if null.
@@ -236,7 +236,7 @@ extension FalconToolNullableObject<T> on T? {
   Future<T> toFutureOr(Object Function() errorProvider) {
     final value = this;
     if (value != null) {
-      return Future.value(value);
+      return Future.syncValue(value);
     }
     return Future.error(errorProvider());
   }
@@ -325,7 +325,7 @@ extension FalconToolObject<T> on T {
   /// ```dart
   /// final futureValue = 'Hello'.asFuture();
   /// ```
-  Future<T> asFuture() => Future.value(this);
+  Future<T> asFuture() => Future.syncValue(this);
 
   /// Wraps the value in a Stream.
   ///

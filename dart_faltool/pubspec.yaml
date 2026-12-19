@@ -4,7 +4,7 @@ version: 3.0.0
 publish_to: none
 
 environment:
-  sdk: ">=3.13.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 resolution: workspace
 
@@ -19,7 +19,7 @@ dependencies:
   equatable: ^3.0.0
   fpdart: ^1.2.0
   freezed_annotation: ^3.1.0
-  hashlib: ^2.4.4
+  hashlib: ^4.2.4
   intl: ^0.20.3
   json_annotation: ^4.12.0
   logger: ^2.8.0
@@ -37,8 +37,8 @@ dependencies:
   yaml: ^3.1.4
 
 dev_dependencies:
-  build_runner: ^2.17.1
+  build_runner: ^2.17.2
   fake_async: ^1.3.3
   freezed: ^4.0.3
-  test: ^1.33.0
-  very_good_analysis: ^11.0.0
+  test: ^1.34.0
+  very_good_analysis: ^11.1.0

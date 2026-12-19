@@ -119,8 +119,9 @@ void main() {
   });
 
   group('mapJson', () {
-    Future<Response<dynamic>> body(Object? data) =>
-        Future.value(Response<dynamic>(requestOptions: _options, data: data));
+    Future<Response<dynamic>> body(Object? data) => Future.syncValue(
+      Response<dynamic>(requestOptions: _options, data: data),
+    );
 
     Matcher invalidFormat() => throwsA(
       isA<DioException>().having(

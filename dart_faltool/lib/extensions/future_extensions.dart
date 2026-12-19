@@ -184,7 +184,7 @@ extension FalconToolFutureNullExtensions<T> on Future<T>? {
   /// final result = await maybeFetch.orDefault('default');
   /// ```
   Future<T> orDefault(T defaultValue) {
-    return this ?? Future.value(defaultValue);
+    return this ?? Future.syncValue(defaultValue);
   }
 
   /// Returns a future that completes with null if the original is null.
@@ -195,7 +195,7 @@ extension FalconToolFutureNullExtensions<T> on Future<T>? {
   /// final result = await maybeFetch.orNull();
   /// ```
   Future<T?> orNull() {
-    return this ?? Future.value(null);
+    return this ?? Future.syncValue(null);
   }
 
   /// Executes the future if not null, otherwise returns the default.
@@ -208,7 +208,7 @@ extension FalconToolFutureNullExtensions<T> on Future<T>? {
   /// );
   /// ```
   Future<T> whenNotNull({required T Function() orElse}) {
-    return this ?? Future.value(orElse());
+    return this ?? Future.syncValue(orElse());
   }
 }
 

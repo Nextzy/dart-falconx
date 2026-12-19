@@ -283,6 +283,13 @@ void main() {
         expect('hello'.hashSha256(), helloSha256);
       });
 
+      test('hashes non-ASCII input as UTF-8 bytes', () {
+        expect(
+          'ł'.hashSha256(),
+          '6bd022e87d92407bdc51339598d8578ce666e8f33dcce747bfdebae2b5d9459b',
+        );
+      });
+
       test('truncates output when length is smaller than 64', () {
         expect('hello'.hashSha256(length: 8), helloSha256.substring(0, 8));
       });
