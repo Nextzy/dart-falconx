@@ -248,7 +248,7 @@ class RetryInterceptor extends Interceptor {
   /// Waits [delay]; returns false at once when [cancelToken] cancels.
   Future<bool> _wait(Duration delay, CancelToken? cancelToken) {
     if (cancelToken?.isCancelled ?? false) {
-      return Future.value(false);
+      return Future.syncValue(false);
     }
     final done = Completer<bool>();
     void Function()? unwatch;

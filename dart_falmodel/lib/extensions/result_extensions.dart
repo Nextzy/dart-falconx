@@ -67,7 +67,7 @@ extension FalconFutureResultExtensions<DATA> on Future<Result<DATA>> {
       if (result.isSuccess) {
         return transform(result.value);
       }
-      return Future.value(Result<R>.failure(result.exception));
+      return Future.syncValue(Result<R>.failure(result.exception));
     });
   }
 
@@ -115,7 +115,7 @@ extension FalconFutureResultExtensions<DATA> on Future<Result<DATA>> {
   Future<DATA> getOrElseAsync(Future<DATA> Function() defaultValue) {
     return then((result) {
       if (result.isSuccess) {
-        return Future.value(result.value);
+        return Future.syncValue(result.value);
       }
       return defaultValue();
     });
@@ -141,7 +141,7 @@ extension FalconFutureResultExtensions<DATA> on Future<Result<DATA>> {
       if (result.isFailure) {
         return fallback(result.exception);
       }
-      return Future.value(result);
+      return Future.syncValue(result);
     });
   }
 

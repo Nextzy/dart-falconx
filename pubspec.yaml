@@ -1,9 +1,9 @@
 name: dart_falconx_core
 description: A dart falcon package.
-version: 3.0.0
+version: 3.0.1
 
 environment:
-  sdk: ">=3.13.0 <4.0.0"
+  sdk: ">=3.14.0 <4.0.0"
 
 workspace:
   - dart_falconnect
@@ -12,7 +12,7 @@ workspace:
   - dart_faltool
 
 dev_dependencies:
-  melos: ^8.10.1
+  melos: ^8.11.1
 
 melos:
   scripts:

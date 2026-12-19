@@ -76,7 +76,7 @@ void main() {
       });
 
       test('should complete successfully for non-error futures', () async {
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
         await expectLater(future.ignoreErrors(), completes);
       });
     });
@@ -106,7 +106,7 @@ void main() {
       test('should not execute callback on success', () async {
         var callbackExecuted = false;
 
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
         final result = await future.onErrorDo((error, stackTrace) {
           callbackExecuted = true;
         });
@@ -118,7 +118,7 @@ void main() {
 
     group('mapSuccess', () {
       test('should transform successful result', () async {
-        final future = Future.value(5);
+        final future = Future.syncValue(5);
         final result = await future.mapSuccess((value) => value * 2);
         expect(result, 10);
       });
@@ -160,7 +160,7 @@ void main() {
       });
 
       test('should not transform successful results', () async {
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
         final result = await future.mapError(
           (error, stackTrace) => Exception('Should not run'),
         );
@@ -171,7 +171,7 @@ void main() {
     group('whenCompleteDo', () {
       test('should execute action on success', () async {
         var actionExecuted = false;
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
 
         final result = await future.whenCompleteDo(() {
           actionExecuted = true;
@@ -268,7 +268,7 @@ void main() {
 
     group('toStream', () {
       test('should convert future to stream', () async {
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
         final stream = future.toStream();
 
         final events = await stream.toList();
@@ -287,7 +287,7 @@ void main() {
   group('FalconToolEitherFutureExtensions', () {
     group('toEither', () {
       test('should wrap successful result in Right', () async {
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
         final either = await future.toEither((error) => 'Error: $error');
 
         expect(either.isRight(), true);
@@ -359,7 +359,7 @@ void main() {
   group('FalconToolFutureNullExtensions', () {
     group('orDefault', () {
       test('should return future when not null', () async {
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
         final result = await future.orDefault('default');
         expect(result, 'success');
       });
@@ -373,7 +373,7 @@ void main() {
 
     group('orNull', () {
       test('should return future when not null', () async {
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
         final result = await future.orNull();
         expect(result, 'success');
       });
@@ -387,7 +387,7 @@ void main() {
 
     group('whenNotNull', () {
       test('should return future when not null', () async {
-        final future = Future.value('success');
+        final future = Future.syncValue('success');
         final result = await future.whenNotNull(orElse: () => 'default');
         expect(result, 'success');
       });
@@ -403,13 +403,13 @@ void main() {
   group('FalconToolFutureNullableExtensions', () {
     group('mapIfNotNull', () {
       test('should map non-null values', () async {
-        final future = Future<String?>.value('hello');
+        final future = Future<String?>.syncValue('hello');
         final result = await future.mapIfNotNull((value) => value.length);
         expect(result, 5);
       });
 
       test('should return null for null values', () async {
-        final future = Future<String?>.value(null);
+        final future = Future<String?>.syncValue(null);
         final result = await future.mapIfNotNull((value) => value.length);
         expect(result, null);
       });
@@ -417,13 +417,13 @@ void main() {
 
     group('defaultIfNull', () {
       test('should return value when not null', () async {
-        final future = Future<String?>.value('success');
+        final future = Future<String?>.syncValue('success');
         final result = await future.defaultIfNull('default');
         expect(result, 'success');
       });
 
       test('should return default when null', () async {
-        final future = Future<String?>.value(null);
+        final future = Future<String?>.syncValue(null);
         final result = await future.defaultIfNull('default');
         expect(result, 'default');
       });
@@ -431,19 +431,19 @@ void main() {
 
     group('where', () {
       test('should return value when predicate is true', () async {
-        final future = Future<int?>.value(5);
+        final future = Future<int?>.syncValue(5);
         final result = await future.where((value) => value > 3);
         expect(result, 5);
       });
 
       test('should return null when predicate is false', () async {
-        final future = Future<int?>.value(2);
+        final future = Future<int?>.syncValue(2);
         final result = await future.where((value) => value > 3);
         expect(result, null);
       });
 
       test('should return null when value is null', () async {
-        final future = Future<int?>.value(null);
+        final future = Future<int?>.syncValue(null);
         final result = await future.where((value) => value > 3);
         expect(result, null);
       });
